@@ -406,6 +406,24 @@ it, next to the build ledger), read and written only by
 `MH=~/.agents/skills/ship-to-trunk/scripts/main_health.py` (workflow:
 PROFILE `- main-check:`, else the `- release:` workflow; `python3 $MH -h`).
 
+`main-check: local` (GitHub Actions off): PROFILE `- main-check: local` and
+``- main-check-cmd: `<full check>` ``, the project's full suite (the command
+installs what it needs). Batches still run only the affected check; main's
+health comes from the machine after each merge, with no `gh run` call. The
+watcher fetches origin and, for an origin/main tip with no local record,
+checks it out detached in the reusable worktree
+`<git-common-dir>/agent-builds/main-check` and runs the command there with
+`sh -c`. Output goes to `<git-common-dir>/agent-builds/main-check-<sha7>.log`,
+never to the terminal. The result is a run record with `"source": "local"` in
+the same ledger: `conclusion`, `log`, and for a red `failed_tests` (the
+log's vitest, Playwright and Gradle failure lines, best effort, possibly
+empty) with `cause_hint` `test`, else `unknown`. A tip that moved during the
+check is checked next; the watcher exits once the newest tip is recorded.
+`status` reads only local records: the verdict is the newest one's, a red
+adds `log: <path>`, and `pending: <sha7> not checked yet` says the
+origin/main tip has no record yet. A missing `main-check-cmd:` is an error
+naming that key. Claim, hold, the lane pause and green again work as below.
+
 - **Workers never wait on main.** A main run takes up to half an hour and
   ends green almost every time; a worker that waits idles. Workers push
   the branch, report `ready` and stop; the lane's last step is the last
@@ -439,7 +457,10 @@ PROFILE `- main-check:`, else the `- release:` workflow; `python3 $MH -h`).
   `compile`, `download` (Robolectric android-all or a Gradle artifact
   fetch), `infra` (no job started, runner lost) or `unknown` (no log; read
   it yourself). `download` and `infra` name no commit: rerun the failed
-  jobs (`gh run rerun <id> --failed`); `status` records the rerun.
+  jobs (`gh run rerun <id> --failed`); `status` records the rerun. A red
+  whose newest run is `infra` with no failed tests reads `unknown` (exit 0,
+  `unknown: last run <id> infra (no job started)`): CI did not run (Actions
+  off, billing), so the lane keeps going and `claim` is refused.
 - **Culprit** (`test`, `compile`, `unknown`): failing test or task →
   module; each commit in the range → `git diff --name-only <sha>^ <sha>`
   → modules. One match is the culprit. Several (cancelled runs make one red
@@ -489,6 +510,11 @@ PROFILE `- main-check:`, else the `- release:` workflow; `python3 $MH -h`).
   Everyone else reads the claim in `status` and opens no second fix. A
   claim idle for 30 min with no merged fix → `claim --takeover` (refused
   while a merged fix has no red run after it yet).
+- **`--red-fix` only for a real red.** Pass `--red-fix <sha>` only when the
+  ticket fixes the commit that turned main red, and name that commit's
+  failing test in the PR body. An infra red (no job started) or a `status`
+  of unknown never takes it: nothing on main is known broken, and the claim
+  and the full suite it forces would hold up the lane for nothing.
 - **Green again**: the green run, recorded by the watcher or `status`, closes the
   incident. The lane resumes on the next `wait`: each orchestrator whose
   `wait` exited 3 starts it again for its queued tickets, and the first
