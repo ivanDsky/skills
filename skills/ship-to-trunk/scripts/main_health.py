@@ -13,7 +13,9 @@ committed): <git-common-dir>/agent-builds/main-health.jsonl, append-only.
   status  records finished runs newer than the ledger, then reads it:
           green|red|unknown before `gh pr merge`; red adds sha, range, cause,
           first failing tests, claim and held PRs. Exit 0 green or unknown,
-          3 red (hold the PR).
+          3 red (hold the PR). A red whose newest run is infra with no
+          failed tests (no job started: Actions off, billing) reads
+          `unknown`, with the reason, not red.
   claim   who fixes red main (--culprit sha|PR, --fix-pr N). Refused while
           another owner's claim is younger than 30 min; --takeover after.
   hold    record a PR held back while main is red.
@@ -28,8 +30,24 @@ A red run's ledger record carries `failed_tests` (`Class.method` from
 <date>` for each `@Ignore("quarantine #<N> until <YYYY-MM-DD>")` in src/test
 or src/androidTest Kotlin sources (resources excluded) whose date is past; exit codes ignore it.
 
-Workflow: --workflow, else PROFILE `- main-check:`, else the basename of
-PROFILE `- release:`.
+Local mode (GitHub Actions off): PROFILE `- main-check: local` and
+`- main-check-cmd:` (the full check, in backticks); no gh call. `watch`
+fetches origin; an origin/main tip with no local record is checked out
+detached in the reusable worktree <git-common-dir>/agent-builds/main-check,
+the command runs there with `sh -c` (output to
+agent-builds/main-check-<sha7>.log, never the terminal; the command installs
+what it needs) and the run is recorded (`"source": "local"`, sha,
+conclusion, log, failed_tests, cause_hint). It then fetches again, checks a
+tip that moved meanwhile and exits once the tip is checked. `failed_tests`
+are the log's vitest/jest `FAIL`, `✗`/`✕`/`×`, Playwright `✘` and Gradle
+`Class > test FAILED` lines (cause_hint `test`, else `unknown`). `status`
+reads only local records, adds the log path to a red and `pending: <sha7>
+not checked yet` while the origin/main tip has no record (the verdict stays
+the newest record's).
+
+Workflow (GitHub mode): --workflow, else PROFILE `- main-check:`, else the
+basename of PROFILE `- release:`. Local mode is PROFILE `- main-check: local`
+unless --workflow is given.
 """
 import argparse
 import json
@@ -59,6 +77,11 @@ RUNNER_LOST = re.compile(r"runner has received a shutdown signal|lost communicat
 QUARANTINE = re.compile(r'@Ignore\(\s*"quarantine #(\d+) until (\d{4}-\d\d-\d\d)"\s*\)')
 CLASS_DECL = re.compile(r"\b(?:class|object)\s+(\w+)")
 NEXT_DECL = re.compile(r"\b(?:class|object)\s+(\w+)|\bfun\s+(`[^`]+`|\w+)")
+ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+LOCAL_TEST = re.compile(r"^\s*(FAIL|[✗✕×✘])\s+(.+?)\s*$")  # vitest, jest, Playwright; Gradle uses TEST_FAILED
+TEST_TIME = re.compile(r"\s+\(?\d+(?:\.\d+)?\s?m?s\)?$")
+RETRY = re.compile(r"\s*\(retry #\d+\)$")
+PW_INDEX = re.compile(r"^\d+\s+")
 
 
 def sh(*cmd, cwd=None, check=True):
@@ -101,6 +124,23 @@ def workflow(root, explicit):
     sys.exit("main_health: no workflow: pass --workflow or set PROFILE `- main-check:` / `- release:`")
 
 
+def local_mode(root, explicit):
+    return not explicit and (profile_value(root, "main-check") or "").lower() == "local"
+
+
+def local_check_cmd(root):
+    """The full check of local mode: the first backticked command on PROFILE `- main-check-cmd:`."""
+    profile = Path(root) / "PROFILE.md"
+    if profile.exists():
+        m = re.search(r"^-\s*main-check-cmd:[ \t]*([^\n]*)", profile.read_text(), re.M)
+        if m:
+            t = re.search(r"`([^`]+)`", m.group(1))
+            cmd = (t.group(1) if t else m.group(1).split("#")[0]).strip()
+            if cmd and not cmd.startswith("<"):
+                return cmd
+    sys.exit("main_health: PROFILE `- main-check: local` needs `- main-check-cmd:` with the full check as a backticked command")
+
+
 class Ledger:
     def __init__(self, root):
         common = Path(sh("git", "rev-parse", "--path-format=absolute", "--git-common-dir", cwd=root))
@@ -116,9 +156,9 @@ class Ledger:
         return [json.loads(line) for line in self.path.read_text().splitlines() if line.strip()]
 
     def append(self, rec, unique_run=False):
-        """Append under a mkdir lock; unique_run skips a run attempt that is
-        not newer than the newest one recorded (several watchers may see the
-        same run, and a bootstrap may race a watcher)."""
+        """Append under a mkdir lock; unique_run skips a run that is not new
+        (see is_new: several watchers may see the same run, and a bootstrap
+        may race a watcher)."""
         deadline = time.time() + LOCK_WAIT_S
         while True:
             try:
@@ -135,8 +175,7 @@ class Ledger:
                     sys.exit(f"main_health: ledger locked > {LOCK_WAIT_S}s: {self.lock}")
                 time.sleep(0.1)
         try:
-            keys = [run_key(r) for r in self.read() if r.get("type") == "run"] if unique_run else []
-            if keys and run_key(rec) <= max(keys):
+            if unique_run and not self.is_new(rec):
                 return False
             with self.path.open("a") as f:
                 f.write(json.dumps(rec) + "\n")
@@ -144,19 +183,30 @@ class Ledger:
         finally:
             self.lock.rmdir()
 
+    def is_new(self, rec):
+        """A GitHub run attempt newer than the newest one recorded, or a local
+        check of a sha with no local record."""
+        runs = [r for r in self.read() if r.get("type") == "run"]
+        if rec.get("source") == "local":
+            return all(r["sha"] != rec["sha"] for r in runs if r.get("source") == "local")
+        keys = [run_key(r) for r in runs if r.get("source") != "local"]
+        return not keys or run_key(rec) > max(keys)
+
 
 class State:
     """Derived from the ledger: latest run verdict and the open incident
     (everything after the last green run)."""
 
-    def __init__(self, records):
-        runs = [r for r in records if r.get("type") == "run"]
+    def __init__(self, records, local=False):
+        """`local`: the runs are the `source: local` records, else the GitHub ones."""
+        is_run = lambda r: r.get("type") == "run" and (r.get("source") == "local") == local
+        runs = [r for r in records if is_run(r)]
         self.last = runs[-1] if runs else None
-        greens = [i for i, r in enumerate(records) if r.get("type") == "run" and r["conclusion"] == GREEN]
+        greens = [i for i, r in enumerate(records) if is_run(r) and r["conclusion"] == GREEN]
         self.green = records[greens[-1]] if greens else None
         start = greens[-1] + 1 if greens else 0
         incident = records[start:]
-        self.reds = [r for r in incident if r.get("type") == "run" and r["conclusion"] == RED]
+        self.reds = [r for r in incident if is_run(r) and r["conclusion"] == RED]
         self.claim = None
         for r in incident:
             if r.get("type") != "claim":
@@ -169,10 +219,19 @@ class State:
         self.incident_holds = [r for r in incident if r.get("type") == "hold"]
 
     @property
+    def infra_only(self):
+        """The newest run is red with no job started and no failed test: CI did not run."""
+        last = self.last
+        return bool(last) and last["conclusion"] == RED and last.get("cause_hint") == "infra" \
+            and not last.get("failed_tests")
+
+    @property
     def verdict(self):
         if not self.last:
             return "unknown"
-        return "green" if self.last["conclusion"] == GREEN else "red"
+        if self.last["conclusion"] == GREEN:
+            return "green"
+        return "unknown" if self.infra_only else "red"
 
 
 def parse_failure(log, jobs=None):
@@ -290,9 +349,13 @@ def list_runs(root, wf, limit=30, status=None):
     return gh_json(*args, root=root) or []
 
 
+def where(rec):
+    return "local check" if rec.get("source") == "local" else f"run {rec['run']}"
+
+
 def last_green_sha(root, wf, state):
-    if state.green:
-        return state.green["sha"]
+    if state.green or wf is None:
+        return state.green["sha"] if state.green else None
     runs = list_runs(root, wf, limit=1, status=GREEN)
     return runs[0]["headSha"] if runs else None
 
@@ -300,8 +363,29 @@ def last_green_sha(root, wf, state):
 def red_line(root, wf, state):
     red = state.reds[-1] if state.reds else state.last
     base = last_green_sha(root, wf, state)
-    rng = f"{base[:9]}..{red['sha'][:9]}" if base else f"..{red['sha'][:9]} (no green run found)"
-    return f"main red at {red['sha'][:9]} (run {red['run']}), range {rng}; cause {failure_summary(red)}"
+    kind = "check" if wf is None else "run"
+    rng = f"{base[:9]}..{red['sha'][:9]}" if base else f"..{red['sha'][:9]} (no green {kind} found)"
+    return f"main red at {red['sha'][:9]} ({where(red)}), range {rng}; cause {failure_summary(red)}"
+
+
+def verdict_lines(root, wf, state):
+    """What a verdict change prints: the green line, the red line (a local
+    check adds its log path), or why the verdict is unknown."""
+    if state.verdict == "green":
+        return [f"main green at {state.last['sha'][:9]} ({where(state.last)})"]
+    if state.verdict == "unknown":
+        return [unknown_reason(state)] if state.infra_only else []
+    red = state.reds[-1] if state.reds else state.last
+    return [red_line(root, wf, state)] + ([f"log: {red['log']}"] if red.get("log") else [])
+
+
+def unknown_reason(state):
+    return f"unknown: last run {state.last['run']} infra (no job started)"
+
+
+def say(lines):
+    for line in lines:
+        print(line, flush=True)
 
 
 def claim_line(state):
@@ -328,10 +412,82 @@ def record_new_runs(root, wf, led, who):
     return [r for r in done if led.append(run_record(r, who, root), unique_run=True)]
 
 
+def git(*args, cwd):
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"main_health: git {' '.join(args)} failed: {r.stderr.strip()}")
+    return r.stdout.strip()
+
+
+def origin_tip(root):
+    """origin/main after a fetch."""
+    git("fetch", "-q", "origin", "main", cwd=root)
+    return git("rev-parse", "origin/main", cwd=root)
+
+
+def local_runs(records):
+    return [r for r in records if r.get("type") == "run" and r.get("source") == "local"]
+
+
+def parse_local_failure(log):
+    """`failed_tests` and `cause_hint` from a local check's log, best effort:
+    vitest/jest `FAIL` and `✗`/`✕`/`×` lines, Playwright `✘` lines, Gradle
+    `Class > test FAILED` lines."""
+    tests = {}
+    for raw in log.splitlines():
+        line = ANSI.sub("", raw).rstrip()
+        m = TEST_FAILED.match(line)
+        if m:
+            tests[f"{m[1]}.{m[2]}"] = None
+            continue
+        m = LOCAL_TEST.match(line)
+        if m:
+            name = RETRY.sub("", TEST_TIME.sub("", m[2]))
+            name = PW_INDEX.sub("", name) if m[1] == "✘" else name
+            if name:
+                tests[name] = None
+    return {"failed_tests": list(tests)[:FAILED_CAP], "cause_hint": "test" if tests else "unknown"}
+
+
+def run_local_check(root, led, cmd, sha, who):
+    """Check `sha` out in the reusable worktree (created on first use), run the
+    command there with its output in the log, and return the run record."""
+    d = led.path.parent
+    wt = d / "main-check"
+    if (wt / ".git").exists():
+        git("checkout", "-q", "-f", "--detach", sha, cwd=wt)
+        git("clean", "-fdq", cwd=wt)
+    else:
+        git("worktree", "prune", cwd=root)
+        git("worktree", "add", "-q", "--detach", str(wt), sha, cwd=root)
+    log = d / f"main-check-{sha[:7]}.log"
+    created = stamp()
+    with log.open("w") as f:
+        rc = subprocess.run(["sh", "-c", cmd], cwd=wt, stdin=subprocess.DEVNULL, stdout=f,
+                            stderr=subprocess.STDOUT).returncode
+    rec = {"type": "run", "source": "local", "sha": sha, "conclusion": GREEN if rc == 0 else RED,
+           "exit": rc, "log": str(log), "created": created, "who": who, "at": stamp()}
+    if rc:
+        rec.update(parse_local_failure(log.read_text(errors="replace")))
+    return rec
+
+
+def pending_line(root, led):
+    """`pending: <sha7> not checked yet` while the fetched origin/main tip has no local record."""
+    try:
+        tip = origin_tip(root)
+    except SystemExit as e:
+        print(f"main_health: origin refresh failed: {str(e.code).removeprefix('main_health: ')}", file=sys.stderr)
+        return None
+    if any(r["sha"] == tip for r in local_runs(led.read())):
+        return None
+    return f"pending: {tip[:7]} not checked yet"
+
+
 def cmd_watch(a, root, wf, led):
     led.pid.write_text(str(os.getpid()))
     try:
-        return watch_loop(a, root, wf, led)
+        return watch_local(a, root, led) if wf is None else watch_loop(a, root, wf, led)
     finally:
         led.pid.unlink(missing_ok=True)
 
@@ -344,8 +500,7 @@ def watch_loop(a, root, wf, led):
         for _ in record_new_runs(root, wf, led, a.who):
             state = State(led.read())
             if state.verdict != prev:
-                print(red_line(root, wf, state) if state.verdict == "red"
-                      else f"main green at {state.last['sha'][:9]} (run {state.last['run']})", flush=True)
+                say(verdict_lines(root, wf, state))
                 prev, changed = state.verdict, True
         pending = [r for r in runs if r["status"] != "completed"]
         if not pending:
@@ -354,27 +509,54 @@ def watch_loop(a, root, wf, led):
         # Exit code ignored: success, failure and cancel are all read back from the run list.
         subprocess.run(["gh", "run", "watch", str(newest["databaseId"]), "--exit-status",
                         "-i", str(WATCH_INTERVAL_S)], cwd=root, capture_output=True, text=True)
-    state = State(led.read())
-    if state.verdict == "red" and not changed:
-        print(red_line(root, wf, state), flush=True)
+    return watch_done(root, wf, State(led.read()), changed)
+
+
+def watch_local(a, root, led):
+    """Check every origin/main tip that has no local record, the newest tip last."""
+    cmd = local_check_cmd(root)
+    prev = State(led.read(), local=True).verdict
+    changed = False
+    while True:
+        tip = origin_tip(root)
+        if any(r["sha"] == tip for r in local_runs(led.read())):
+            break
+        led.append(run_local_check(root, led, cmd, tip, a.who), unique_run=True)
+        state = State(led.read(), local=True)
+        if state.verdict != prev:
+            say(verdict_lines(root, None, state))
+            prev, changed = state.verdict, True
+    return watch_done(root, None, State(led.read(), local=True), changed)
+
+
+def watch_done(root, wf, state, changed):
+    if state.verdict != "green" and not changed:
+        say(verdict_lines(root, wf, state))
     print_expired_quarantines(root)
     print(f"main {state.verdict}; nothing pending", flush=True)
     return 3 if state.verdict == "red" else 0
 
 
 def cmd_status(a, root, wf, led):
-    try:
-        record_new_runs(root, wf, led, "status")
-    except SystemExit as e:  # gh_json exits on a gh error: keep the ledger verdict
-        print(f"main_health: ledger refresh failed: {str(e.code).removeprefix('main_health: ')}", file=sys.stderr)
-    state = State(led.read())
+    pending = None
+    if wf is None:
+        pending = pending_line(root, led)
+    else:
+        try:
+            record_new_runs(root, wf, led, "status")
+        except SystemExit as e:  # gh_json exits on a gh error: keep the ledger verdict
+            print(f"main_health: ledger refresh failed: {str(e.code).removeprefix('main_health: ')}", file=sys.stderr)
+    state = State(led.read(), local=wf is None)
+    if state.verdict == "green":
+        print(f"green at {state.last['sha'][:9]} ({where(state.last)})")
+    else:
+        print(state.verdict)
+        say(verdict_lines(root, wf, state))
+    if pending:
+        print(pending)
     if state.verdict != "red":
-        line = state.verdict if not state.last else f"green at {state.last['sha'][:9]} (run {state.last['run']})"
-        print(line)
         print_expired_quarantines(root)
         return 0
-    print("red")
-    print(red_line(root, wf, state))
     print(claim_line(state))
     held = sorted({h["pr"] for h in state.incident_holds})
     print("held: " + (" ".join(f"#{p}" for p in held) if held else "none"))
@@ -384,7 +566,7 @@ def cmd_status(a, root, wf, led):
 
 
 def cmd_claim(a, root, wf, led):
-    state = State(led.read())
+    state = State(led.read(), local=wf is None)
     if state.verdict != "red":
         sys.exit(f"main_health: main is {state.verdict}; nothing to claim")
     c = state.claim
@@ -413,7 +595,7 @@ def cmd_hold(a, root, wf, led):
 
 
 def cmd_held(a, root, wf, led):
-    state = State(led.read())
+    state = State(led.read(), local=wf is None)
     seen = {}
     for h in state.holds:
         seen.setdefault(h["pr"], h)
@@ -445,7 +627,11 @@ def main():
     sub.add_parser("held")
     a = p.parse_args()
     root = sh("git", "rev-parse", "--show-toplevel")
-    wf = workflow(root, a.workflow)
+    if local_mode(root, a.workflow):
+        local_check_cmd(root)  # a missing command fails every subcommand, before anything runs
+        wf = None
+    else:
+        wf = workflow(root, a.workflow)
     led = Ledger(root)
     return {"watch": cmd_watch, "status": cmd_status, "claim": cmd_claim,
             "hold": cmd_hold, "held": cmd_held}[a.cmd](a, root, wf, led)

@@ -12,7 +12,7 @@ import sys
 import pytest
 
 import main_health
-from conftest import FIXTURES, SCRIPTS, init_repo
+from conftest import FIXTURES, SCRIPTS, git, init_repo
 
 SCRIPT = SCRIPTS / "main_health.py"
 SUPERSEDED = "cancelled"
@@ -145,13 +145,35 @@ def test_robolectric_download_red_caps_names_at_50(repo, gh, real_runs):
         "HomeRecentEmptyTabletTest.classMethod, +47+ more")
 
 
-def test_job_that_never_started_is_infra(repo, gh, real_runs):
+@pytest.fixture
+def infra_red(gh, real_runs):
+    """The newest run failed and none of its jobs ever started (Actions off, billing)."""
     jobs = json.loads(fixture_text("gh_run_view_jobs_never_started.json"))["jobs"]
     gh.set(runs=real_runs[4:], logs={RED_RUN: ""}, jobs={RED_RUN: jobs})
+
+
+def test_job_that_never_started_is_infra_and_reads_unknown_not_red(repo, infra_red):
     rc, out, _ = mh(repo, "status")
     [rec] = red_records(repo)
-    assert (rc, rec["failed_tests"], rec["cause_hint"]) == (3, [], "infra")
-    assert out.splitlines()[1].endswith("; cause infra")
+    assert (rec["failed_tests"], rec["cause_hint"]) == ([], "infra")
+    assert (rc, out.splitlines()) == (0, ["unknown", f"unknown: last run {RED_RUN} infra (no job started)"])
+
+
+def test_infra_only_red_pauses_nothing_and_takes_no_claim(repo, infra_red):
+    rc, out, _ = mh(repo, "watch", "--who", "t")
+    assert (rc, out.splitlines()) == (0, [f"unknown: last run {RED_RUN} infra (no job started)",
+                                          "main unknown; nothing pending"])
+    rc, _, err = mh(repo, "claim", "--who", "a", "--culprit", "x")
+    assert rc == 1 and "main is unknown; nothing to claim" in err
+
+
+def test_infra_hint_with_failed_tests_stays_red(repo, gh, real_runs):
+    log = "FooTest > bar FAILED\nThe runner has received a shutdown signal.\n"
+    gh.set(runs=real_runs[4:], logs={RED_RUN: log})
+    rc, out, _ = mh(repo, "status")
+    [rec] = red_records(repo)
+    assert (rec["failed_tests"], rec["cause_hint"]) == (["FooTest.bar"], "infra")
+    assert rc == 3 and out.splitlines()[0] == "red"
 
 
 def test_absent_log_records_no_names_and_unknown(repo, gh, real_runs):
@@ -307,3 +329,216 @@ def test_quarantine_in_resources_ignored(tmp_path, profile_text, gh, real_runs):
     assert main_health.expired_quarantines(str(repo)) == []
     init_repo(tmp_path / "r2", {"PROFILE.md": profile_text, "app/src/test/kotlin/X.kt": stale})
     assert main_health.expired_quarantines(str(tmp_path / "r2")) == ["quarantine expired: X #1 since 2000-01-01"]
+
+
+# Local mode: `main-check: local` runs the full check on the machine after a
+# merge; no GitHub Actions, so no gh call. Each test has a bare origin, a clone
+# `co` holding PROFILE.md and a check.sh whose exit code and output are files
+# of the commit under test, and a second clone that moves origin/main.
+LOCAL_PROFILE = "- main-check: local   # Actions off\n- main-check-cmd: `sh check.sh`   # the full check\n"
+CHECK_SH = 'cat out.txt\n[ -x "$MH_TEST_HOOK" ] && "$MH_TEST_HOOK"\nexit "$(cat rc)"\n'
+FAIL_LOG = " FAIL  src/a.test.ts > math > adds\n   × subtracts 5ms\n"
+
+
+class Trunk:
+    def __init__(self, root):
+        self.origin = root / "origin.git"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.origin)], check=True)
+        self.co = init_repo(root / "co", {"PROFILE.md": LOCAL_PROFILE, "check.sh": CHECK_SH, "rc": "0\n",
+                                          "out.txt": "ok\n"})
+        git("remote", "add", "origin", str(self.origin), cwd=self.co)
+        git("push", "-q", "-u", "origin", "main", cwd=self.co)
+        self.other = root / "other"
+        git("clone", "-q", str(self.origin), str(self.other), cwd=root)
+
+    def push(self, rc=0, out="ok\n"):
+        """A commit on origin/main whose check exits `rc` printing `out`; its sha."""
+        git("pull", "-q", "--ff-only", "origin", "main", cwd=self.other)
+        (self.other / "rc").write_text(f"{rc}\n")
+        (self.other / "out.txt").write_text(out)
+        git("add", "-A", cwd=self.other)
+        git("commit", "-q", "--allow-empty", "-m", "change", cwd=self.other)
+        git("push", "-q", "origin", "main", cwd=self.other)
+        return git("rev-parse", "HEAD", cwd=self.other)
+
+    def tip(self):
+        return git("rev-parse", "main", cwd=self.origin)
+
+    def records(self):
+        path = self.co / ".git" / "agent-builds" / "main-health.jsonl"
+        return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+
+@pytest.fixture
+def trunk(tmp_path):
+    return Trunk(tmp_path)
+
+
+def test_local_watch_records_a_green_check_without_calling_gh(trunk, gh):
+    tip = trunk.tip()
+    rc, out, _ = mh(trunk.co, "watch", "--who", "t")
+    [rec] = trunk.records()
+    assert (rc, out.splitlines()) == (0, [f"main green at {tip[:9]} (local check)", "main green; nothing pending"])
+    assert (rec["type"], rec["source"], rec["sha"], rec["conclusion"]) == ("run", "local", tip, "success")
+    log = trunk.co / ".git" / "agent-builds" / f"main-check-{tip[:7]}.log"
+    assert rec["log"] == str(log) and log.read_text() == "ok\n"  # the output went to the log, not the terminal
+    assert git("rev-parse", "HEAD", cwd=trunk.co / ".git" / "agent-builds" / "main-check") == tip
+    assert gh.calls() == []
+
+
+def test_local_watch_records_a_failing_check_with_its_tests(trunk, gh):
+    green = trunk.tip()
+    mh(trunk.co, "watch", "--who", "t")
+    red = trunk.push(rc=1, out=FAIL_LOG)
+    rc, out, _ = mh(trunk.co, "watch", "--who", "t")
+    rec = trunk.records()[-1]
+    assert (rec["sha"], rec["conclusion"], rec["exit"]) == (red, "failure", 1)
+    assert (rec["failed_tests"], rec["cause_hint"]) == (["src/a.test.ts > math > adds", "subtracts"], "test")
+    assert rc == 3 and out.splitlines() == [
+        f"main red at {red[:9]} (local check), range {green[:9]}..{red[:9]}; "
+        "cause test: src/a.test.ts > math > adds, subtracts",
+        f"log: {rec['log']}",
+        "main red; nothing pending"]
+    assert gh.calls() == []
+
+
+def test_local_check_without_a_recognised_test_line_has_unknown_cause(trunk):
+    red = trunk.push(rc=2, out="npm ERR! build exploded\n")
+    rc, out, _ = mh(trunk.co, "watch", "--who", "t")
+    rec = trunk.records()[-1]
+    assert (rc, rec["sha"], rec["failed_tests"], rec["cause_hint"]) == (3, red, [], "unknown")
+    assert out.splitlines()[0] == (f"main red at {red[:9]} (local check), range ..{red[:9]} (no green check found); "
+                                   "cause unknown")
+
+
+def test_local_watch_checks_a_tip_that_moved_during_the_check(trunk, monkeypatch, tmp_path):
+    hook = tmp_path / "move-main"
+    hook.write_text(f"""#!/bin/sh
+rm -- "$0"
+cd '{trunk.other}' && git pull -q --ff-only origin main && echo 1 > rc && echo moved > out.txt \\
+  && git add -A && git commit -q -m moved && git push -q origin main
+""")
+    hook.chmod(0o755)
+    monkeypatch.setenv("MH_TEST_HOOK", str(hook))
+    first = trunk.tip()
+    rc, out, _ = mh(trunk.co, "watch", "--who", "t")
+    second = trunk.tip()
+    assert second != first
+    assert [(r["sha"], r["conclusion"]) for r in trunk.records()] == [(first, "success"), (second, "failure")]
+    assert rc == 3 and out.splitlines()[0] == f"main green at {first[:9]} (local check)"
+    assert out.splitlines()[1].startswith(f"main red at {second[:9]} (local check)")
+
+
+def test_local_watch_does_not_recheck_a_recorded_tip(trunk):
+    mh(trunk.co, "watch", "--who", "t")
+    rc, out, _ = mh(trunk.co, "watch", "--who", "t")
+    assert (rc, out, len(trunk.records())) == (0, "main green; nothing pending", 1)
+
+
+def test_local_status_unknown_green_and_pending(trunk, gh):
+    first = trunk.tip()
+    assert mh(trunk.co, "status")[:2] == (0, f"unknown\npending: {first[:7]} not checked yet")
+    assert not (trunk.co / ".git" / "agent-builds" / "main-check").exists()  # status runs no check
+    mh(trunk.co, "watch", "--who", "t")
+    assert mh(trunk.co, "status")[:2] == (0, f"green at {first[:9]} (local check)")
+    second = trunk.push()
+    assert mh(trunk.co, "status")[:2] == (0, f"green at {first[:9]} (local check)\npending: {second[:7]} not checked yet")
+    assert gh.calls() == []
+
+
+def test_local_status_red_keeps_todays_lines_and_adds_the_log(trunk, gh):
+    green = trunk.tip()
+    mh(trunk.co, "watch", "--who", "t")
+    red = trunk.push(rc=1, out=FAIL_LOG)
+    mh(trunk.co, "watch", "--who", "t")
+    newer = trunk.push()
+    rc, out, _ = mh(trunk.co, "status")
+    log = trunk.records()[-1]["log"]
+    assert rc == 3 and out.splitlines() == [
+        "red",
+        f"main red at {red[:9]} (local check), range {green[:9]}..{red[:9]}; "
+        "cause test: src/a.test.ts > math > adds, subtracts",
+        f"log: {log}",
+        f"pending: {newer[:7]} not checked yet",
+        "claim: none (the orchestrator whose merge is the culprit claims)",
+        "held: none",
+        "hold your PR (`hold --pr N`) unless it is the claimed fix PR"]
+    assert gh.calls() == []
+
+
+def test_local_claim_hold_and_a_green_check_closing_the_incident(trunk, gh):
+    trunk.push(rc=1, out=FAIL_LOG)
+    mh(trunk.co, "watch", "--who", "t")
+    assert mh(trunk.co, "claim", "--who", "a", "--culprit", "abc1234")[0] == 0
+    assert mh(trunk.co, "hold", "--pr", "7", "--who", "b")[0] == 0
+    out = mh(trunk.co, "status")[1].splitlines()
+    assert out[0] == "red" and any(l.startswith("claim: a culprit abc1234") for l in out) and "held: #7" in out
+    trunk.push()
+    mh(trunk.co, "watch", "--who", "t")
+    assert mh(trunk.co, "status")[:2] == (0, f"green at {trunk.tip()[:9]} (local check)")
+    assert gh.calls() == []
+
+
+def test_local_mode_reads_only_local_records_and_github_mode_skips_them(trunk, gh, real_runs):
+    ledger = trunk.co / ".git" / "agent-builds"
+    ledger.mkdir(exist_ok=True)
+    github = {"type": "run", "run": 7, "attempt": 1, "sha": "f" * 40, "conclusion": "failure",
+              "created": "2026-01-01T00:00:00Z", "who": "w", "at": "2026-01-01T00:00:01Z",
+              "failed_tests": ["FooTest.bar"], "cause_hint": "test"}
+    (ledger / "main-health.jsonl").write_text(json.dumps(github) + "\n")
+    tip = trunk.tip()
+    assert mh(trunk.co, "status")[:2] == (0, f"unknown\npending: {tip[:7]} not checked yet")
+    mh(trunk.co, "watch", "--who", "t")
+    assert mh(trunk.co, "status")[:2] == (0, f"green at {tip[:9]} (local check)")
+    # the same ledger read in GitHub mode: the local record is not a run of the workflow
+    (trunk.co / "PROFILE.md").write_text("- release: .github/workflows/release.yml\n")
+    gh.set(runs=real_runs)
+    assert mh(trunk.co, "status")[:2] == (0, "green at 889eafb35 (run 43640083876)")
+
+
+@pytest.mark.parametrize("line", ["", "- main-check-cmd: <full check command>\n", "- main-check-cmd:   # nothing\n"])
+def test_local_mode_without_a_check_command_names_the_missing_key(trunk, gh, line):
+    (trunk.co / "PROFILE.md").write_text("- main-check: local\n" + line)
+    for cmd in (["watch", "--who", "t"], ["status"]):
+        rc, out, err = mh(trunk.co, *cmd)
+        assert rc != 0 and out == "" and "main-check-cmd" in err
+    assert trunk.records() == [] and gh.calls() == []
+
+
+@pytest.mark.parametrize("line, want", [
+    ("`sh check.sh`   # the full check", "sh check.sh"),
+    ("`pnpm lint && pnpm test` and then `echo nope`", "pnpm lint && pnpm test"),
+    ("pnpm test   # no backticks", "pnpm test"),
+])
+def test_local_check_command_is_the_first_backticked_command(tmp_path, line, want):
+    (tmp_path / "PROFILE.md").write_text(f"- main-check: local\n- main-check-cmd: {line}\n")
+    assert main_health.local_check_cmd(str(tmp_path)) == want
+
+
+def test_other_main_check_values_stay_a_workflow(tmp_path, gh, real_runs):
+    wf = init_repo(tmp_path / "wf", {"PROFILE.md": "- main-check: .github/workflows/ci.yml\n- main-check-cmd: `sh x`\n"})
+    gh.set(runs=real_runs)
+    assert mh(wf, "status")[:2] == (0, "green at 889eafb35 (run 43640083876)")
+    assert all(c[c.index("--workflow") + 1] == "ci.yml" for c in gh.calls() if c[:2] == ["run", "list"])
+
+
+@pytest.mark.parametrize("log, want", [
+    # vitest: a failing test (inline, then again in the summary) and a `×` line with its duration
+    (" FAIL  src/a.test.ts > math > adds\n   × subtracts 5ms\n FAIL  src/a.test.ts > math > adds\n",
+     ["src/a.test.ts > math > adds", "subtracts"]),
+    # Playwright list reporter: ✘ lines carry an index, a duration and a retry marker; colours are stripped
+    ("\x1b[31m  ✘  1 [chromium] › e2e/a.spec.ts:3:1 › opens the home (1.2s)\x1b[39m\n"
+     "  ✘  2 [chromium] › e2e/a.spec.ts:3:1 › opens the home (retry #1) (1.0s)\n",
+     ["[chromium] › e2e/a.spec.ts:3:1 › opens the home"]),
+    ("  ✗ rejects a bad token (3 ms)\n  ✕ jest style\n", ["rejects a bad token", "jest style"]),
+    ("FooTest > bar FAILED\n    java.lang.AssertionError\n", ["FooTest.bar"]),
+    ("> Task :app:test FAILED\nBUILD FAILED in 1m\n 12 tests, FAIL: none\n", []),
+])
+def test_parse_local_failure_names_failing_tests(log, want):
+    got = main_health.parse_local_failure(log)
+    assert (got["failed_tests"], got["cause_hint"]) == (want, "test" if want else "unknown")
+
+
+def test_parse_local_failure_caps_the_names():
+    log = "".join(f" FAIL  t{i}.test.ts > case\n" for i in range(80))
+    assert len(main_health.parse_local_failure(log)["failed_tests"]) == main_health.FAILED_CAP

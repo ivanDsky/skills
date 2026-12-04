@@ -102,8 +102,12 @@ stop; the repository's one merge lane, shared by every session, lands
 ready tickets in batches of up to 5, two batches pipelined across the
 build slots (`scripts/merge_lane.py`). The lane starts a background
 watcher after a merge; `status` also records finished main runs from `gh`
-before it answers. The verdict lives in a shared main-health ledger, and a
-red main stops all merges but the fix (Red main below).
+before it answers. With `main-check: local` and `main-check-cmd: <full
+check>` in PROFILE (GitHub Actions off) batches stay affected-only and the
+watcher runs that full check on each new origin/main tip, so main's health
+comes from the post-merge local run, not from `gh`. The verdict lives in a
+shared main-health ledger, and a red main stops all merges but the fix (Red
+main below).
 
 ## Feature lifecycle
 
@@ -184,6 +188,9 @@ red main stops all merges but the fix (Red main below).
   escalates: full suite on the red sha, `diagnose-bug` at full depth,
   `tdd` fix, widen the affected map, tell the user
   ([references/merge-loop.md](references/merge-loop.md) § Red main).
+  `--red-fix <sha>` only when the ticket fixes the commit that turned main
+  red; the PR body names that commit's failing test. An infra red (no job
+  started) or a `status` of unknown never takes it.
 - **No required PR check → no trunk.** Trunk mode needs CI as the judge:
   a workflow on `pull_request` that main's branch protection requires.
   Missing → the run's first ticket is the check setup (one ordinary PR,
