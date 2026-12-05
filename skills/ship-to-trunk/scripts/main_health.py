@@ -38,18 +38,29 @@ the command runs there with `sh -c` (output to
 agent-builds/main-check-<sha7>.log, never the terminal; the command installs
 what it needs) and the run is recorded (`"source": "local"`, sha,
 conclusion, log, failed_tests, cause_hint). It then fetches again, checks a
-tip that moved meanwhile and exits once the tip is checked. `failed_tests`
+tip that moved meanwhile and exits once the tip is checked. One local check runs per clone: `watch` and `recheck` hold
+an flock on agent-builds/main-check.lock for their whole run (a second one
+prints `main_health: waiting for the local check of pid <n>` and waits, then
+finds the tip recorded). `failed_tests`
 are the log's vitest/jest `FAIL`, `✗`/`✕`/`×`, Playwright `✘` and Gradle
 `Class > test FAILED` lines (cause_hint `test`, else `unknown`). `status`
 reads only local records, adds the log path to a red and `pending: <sha7>
 not checked yet` while the origin/main tip has no record (the verdict stays
 the newest record's).
 
+  recheck <sha>  local mode only: reruns main-check-cmd on <sha>, which must be
+          the newest local check's sha (a false red: two checks collided, a
+          flake), and appends a new record (`"recheck": true`, its own log
+          main-check-<sha7>-r<n>.log; the red's log stays). The verdict is the
+          newest record, so a green recheck clears the red. Exit 0 green, 3 red.
+
 Workflow (GitHub mode): --workflow, else PROFILE `- main-check:`, else the
 basename of PROFILE `- release:`. Local mode is PROFILE `- main-check: local`
 unless --workflow is given.
 """
 import argparse
+import contextlib
+import fcntl
 import json
 import os
 import re
@@ -149,6 +160,7 @@ class Ledger:
         self.path = d / "main-health.jsonl"
         self.lock = d / "main-health.lock"
         self.pid = d / "main-health-watch.pid"  # the live `watch`, for the lane's alive check
+        self.check_lock = d / "main-check.lock"  # flock: one local check per clone
 
     def read(self):
         if not self.path.exists():
@@ -449,9 +461,29 @@ def parse_local_failure(log):
     return {"failed_tests": list(tests)[:FAILED_CAP], "cause_hint": "test" if tests else "unknown"}
 
 
-def run_local_check(root, led, cmd, sha, who):
+@contextlib.contextmanager
+def local_check_lock(led):
+    """Hold the clone's one local-check slot (flock, released when the process
+    ends); a second holder says whom it waits for and blocks."""
+    with open(led.check_lock, "a+") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            f.seek(0)
+            holder = f.read().strip() or "?"
+            print(f"main_health: waiting for the local check of pid {holder} ({led.check_lock})", flush=True)
+            fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        f.truncate()
+        f.write(str(os.getpid()))
+        f.flush()
+        yield
+
+
+def run_local_check(root, led, cmd, sha, who, log_name=None):
     """Check `sha` out in the reusable worktree (created on first use), run the
-    command there with its output in the log, and return the run record."""
+    command there with its output in the log, and return the run record.
+    Callers hold local_check_lock."""
     d = led.path.parent
     wt = d / "main-check"
     if (wt / ".git").exists():
@@ -460,7 +492,7 @@ def run_local_check(root, led, cmd, sha, who):
     else:
         git("worktree", "prune", cwd=root)
         git("worktree", "add", "-q", "--detach", str(wt), sha, cwd=root)
-    log = d / f"main-check-{sha[:7]}.log"
+    log = d / (log_name or f"main-check-{sha[:7]}.log")
     created = stamp()
     with log.open("w") as f:
         rc = subprocess.run(["sh", "-c", cmd], cwd=wt, stdin=subprocess.DEVNULL, stdout=f,
@@ -485,6 +517,13 @@ def pending_line(root, led):
 
 
 def cmd_watch(a, root, wf, led):
+    if wf is None:
+        with local_check_lock(led):  # the pidfile names the watch that holds the check
+            return watch_with_pidfile(a, root, wf, led)
+    return watch_with_pidfile(a, root, wf, led)
+
+
+def watch_with_pidfile(a, root, wf, led):
     led.pid.write_text(str(os.getpid()))
     try:
         return watch_local(a, root, led) if wf is None else watch_loop(a, root, wf, led)
@@ -534,6 +573,30 @@ def watch_done(root, wf, state, changed):
         say(verdict_lines(root, wf, state))
     print_expired_quarantines(root)
     print(f"main {state.verdict}; nothing pending", flush=True)
+    return 3 if state.verdict == "red" else 0
+
+
+def cmd_recheck(a, root, wf, led):
+    if wf is not None:
+        sys.exit("main_health: recheck is for PROFILE `- main-check: local`; in GitHub mode `gh run rerun <id>` "
+                 "and `status` records the new attempt")
+    cmd = local_check_cmd(root)
+    with local_check_lock(led):
+        r = subprocess.run(["git", "rev-parse", "--verify", "-q", f"{a.sha}^{{commit}}"], cwd=root,
+                           capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(f"main_health: recheck: no commit {a.sha} (fetch first?)")
+        sha = r.stdout.strip()
+        runs = local_runs(led.read())
+        if not runs or runs[-1]["sha"] != sha:
+            newest = runs[-1]["sha"][:7] if runs else "none"
+            sys.exit(f"main_health: recheck {sha[:7]}: the newest local check is {newest}; "
+                     "only it decides the verdict (`watch` checks a new tip)")
+        n = sum(1 for r in runs if r["sha"] == sha) + 1
+        rec = run_local_check(root, led, cmd, sha, a.who, log_name=f"main-check-{sha[:7]}-r{n}.log")
+        led.append({**rec, "recheck": True})
+    state = State(led.read(), local=True)
+    say(verdict_lines(root, None, state))
     return 3 if state.verdict == "red" else 0
 
 
@@ -625,6 +688,9 @@ def main():
     h.add_argument("--pr", type=int, required=True)
     h.add_argument("--who", required=True)
     sub.add_parser("held")
+    r = sub.add_parser("recheck")
+    r.add_argument("sha")
+    r.add_argument("--who", required=True)
     a = p.parse_args()
     root = sh("git", "rev-parse", "--show-toplevel")
     if local_mode(root, a.workflow):
@@ -634,7 +700,7 @@ def main():
         wf = workflow(root, a.workflow)
     led = Ledger(root)
     return {"watch": cmd_watch, "status": cmd_status, "claim": cmd_claim,
-            "hold": cmd_hold, "held": cmd_held}[a.cmd](a, root, wf, led)
+            "hold": cmd_hold, "held": cmd_held, "recheck": cmd_recheck}[a.cmd](a, root, wf, led)
 
 
 if __name__ == "__main__":
