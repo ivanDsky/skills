@@ -422,7 +422,15 @@ check is checked next; the watcher exits once the newest tip is recorded.
 `status` reads only local records: the verdict is the newest one's, a red
 adds `log: <path>`, and `pending: <sha7> not checked yet` says the
 origin/main tip has no record yet. A missing `main-check-cmd:` is an error
-naming that key. Claim, hold, the lane pause and green again work as below.
+naming that key. One local check runs per clone: `watch` holds an flock on
+`<git-common-dir>/agent-builds/main-check.lock` for its whole run, and a
+second watch prints `main_health: waiting for the local check of pid <n>`,
+waits, then finds the tip recorded. A false red (a collision, a flake the
+log proves) clears with `python3 $MH recheck <sha> --who <id>`: it reruns
+the command on that sha, which must be the newest local check, and appends
+a new record (`"recheck": true`, log `main-check-<sha7>-r<n>.log`; the red's
+log stays). A green recheck turns main green; never hand-edit the ledger.
+Claim, hold, the lane pause and green again work as below.
 
 - **Workers never wait on main.** A main run takes up to half an hour and
   ends green almost every time; a worker that waits idles. Workers push

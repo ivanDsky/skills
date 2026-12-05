@@ -6,8 +6,10 @@ Run: python3 -m pytest skills/ship-to-trunk/scripts/tests
 import argparse
 import json
 import os
+import select
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -336,7 +338,7 @@ def test_quarantine_in_resources_ignored(tmp_path, profile_text, gh, real_runs):
 # `co` holding PROFILE.md and a check.sh whose exit code and output are files
 # of the commit under test, and a second clone that moves origin/main.
 LOCAL_PROFILE = "- main-check: local   # Actions off\n- main-check-cmd: `sh check.sh`   # the full check\n"
-CHECK_SH = 'cat out.txt\n[ -x "$MH_TEST_HOOK" ] && "$MH_TEST_HOOK"\nexit "$(cat rc)"\n'
+CHECK_SH = 'cat out.txt\n[ -x "$MH_TEST_HOOK" ] && "$MH_TEST_HOOK"\nexit "${MH_TEST_RC:-$(cat rc)}"\n'
 FAIL_LOG = " FAIL  src/a.test.ts > math > adds\n   × subtracts 5ms\n"
 
 
@@ -542,3 +544,78 @@ def test_parse_local_failure_names_failing_tests(log, want):
 def test_parse_local_failure_caps_the_names():
     log = "".join(f" FAIL  t{i}.test.ts > case\n" for i in range(80))
     assert len(main_health.parse_local_failure(log)["failed_tests"]) == main_health.FAILED_CAP
+
+
+def test_a_second_local_watch_waits_for_the_first_and_runs_no_check(trunk, monkeypatch, tmp_path):
+    """#76: two watches in one clone shared the main-check worktree and recorded a false red."""
+    runs, started, release = tmp_path / "runs", tmp_path / "started", tmp_path / "release"
+    hook = tmp_path / "hold-check"
+    hook.write_text(f"""#!/bin/sh
+echo run >> '{runs}'
+touch '{started}'
+while [ ! -e '{release}' ]; do sleep 0.05; done
+""")
+    hook.chmod(0o755)
+    monkeypatch.setenv("MH_TEST_HOOK", str(hook))
+    tip = trunk.tip()
+    cmd = [sys.executable, str(SCRIPT), "watch", "--who"]
+    pipe = dict(cwd=trunk.co, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    first = subprocess.Popen(cmd + ["a"], **pipe)
+    second = None
+    try:
+        deadline = time.time() + 20
+        while not started.exists() and time.time() < deadline:
+            time.sleep(0.05)
+        assert started.exists()
+        second = subprocess.Popen(cmd + ["b"], **pipe)
+        ready, _, _ = select.select([second.stdout], [], [], 10)  # no lock: b runs its own check, prints nothing
+        assert ready, f"second watch printed nothing; checks run: {runs.read_text().count('run')}"
+        assert second.stdout.readline().startswith(f"main_health: waiting for the local check of pid {first.pid}")
+    finally:
+        release.touch()
+        out_a, _ = first.communicate(timeout=30)
+        out_b, _ = second.communicate(timeout=30) if second else ("", "")
+    assert runs.read_text() == "run\n"  # one check ran, not two
+    assert [(r["sha"], r["conclusion"], r["who"]) for r in trunk.records()] == [(tip, "success", "a")]
+    assert (first.returncode, second.returncode) == (0, 0)
+    assert out_b.strip().splitlines()[-1] == "main green; nothing pending"
+
+
+def test_recheck_appends_a_record_and_a_green_rerun_clears_a_false_red(trunk, monkeypatch, gh):
+    green = trunk.tip()
+    mh(trunk.co, "watch", "--who", "t")
+    red = trunk.push(rc=1, out=FAIL_LOG)
+    assert mh(trunk.co, "watch", "--who", "t")[0] == 3
+    red_log = trunk.records()[-1]["log"]
+    monkeypatch.setenv("MH_TEST_RC", "0")  # the failure was a collision, not the commit
+    rc, out, _ = mh(trunk.co, "recheck", red[:7], "--who", "lander")
+    recs = trunk.records()
+    assert [(r["sha"], r["conclusion"]) for r in recs] == [(green, "success"), (red, "failure"), (red, "success")]
+    assert (recs[-1]["who"], recs[-1].get("recheck")) == ("lander", True)
+    assert recs[-1]["log"] != red_log and FAIL_LOG in open(red_log).read()  # the red's log is kept
+    assert (rc, out.splitlines()) == (0, [f"main green at {red[:9]} (local check)"])
+    assert mh(trunk.co, "status")[:2] == (0, f"green at {red[:9]} (local check)")
+    assert gh.calls() == []
+
+
+def test_recheck_that_fails_again_stays_red(trunk):
+    red = trunk.push(rc=1, out=FAIL_LOG)
+    mh(trunk.co, "watch", "--who", "t")
+    rc, out, _ = mh(trunk.co, "recheck", red, "--who", "lander")
+    assert [r["conclusion"] for r in trunk.records()] == ["failure", "failure"]
+    assert rc == 3 and out.splitlines()[0].startswith(f"main red at {red[:9]} (local check)")
+
+
+def test_recheck_refuses_a_sha_that_is_not_the_newest_check(trunk):
+    old = trunk.tip()
+    mh(trunk.co, "watch", "--who", "t")
+    new = trunk.push(rc=1, out=FAIL_LOG)
+    mh(trunk.co, "watch", "--who", "t")
+    rc, out, err = mh(trunk.co, "recheck", old, "--who", "lander")
+    assert rc != 0 and out == "" and f"newest local check is {new[:7]}" in err
+    assert len(trunk.records()) == 2
+
+
+def test_recheck_is_local_mode_only(repo, gh, real_runs):
+    rc, out, err = mh(repo, "recheck", "abc1234", "--who", "lander")
+    assert rc != 0 and "main-check: local" in err and "gh run rerun" in err
