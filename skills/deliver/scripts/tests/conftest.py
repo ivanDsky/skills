@@ -41,6 +41,21 @@ def adb(tmp_path, monkeypatch):
 
 
 @pytest.fixture
+def gh(tmp_path, monkeypatch):
+    """A `gh` stub on PATH. Returns the call log path; set GH_FAKE_RUN / GH_FAKE_FAIL with monkeypatch."""
+    bin_ = tmp_path / "fake-gh-bin"
+    bin_.mkdir()
+    shutil.copy(HERE / "fakes" / "gh", bin_ / "gh")
+    log = tmp_path / "gh-calls.log"
+    log.write_text("")
+    monkeypatch.setenv("PATH", f"{bin_}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("GH_FAKE_LOG", str(log))
+    monkeypatch.delenv("GH_FAKE_FAIL", raising=False)
+    monkeypatch.setenv("GH_FAKE_RUN", "")
+    return log
+
+
+@pytest.fixture
 def repo(tmp_path):
     """A clone-like repo on branch feature/sync-engine with the real PuzzleBox PROFILE.md
     and the real versionCode line (fallback 100) of app/build.gradle.kts."""
