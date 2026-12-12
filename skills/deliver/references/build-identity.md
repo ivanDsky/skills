@@ -68,6 +68,15 @@ python3 $BI allocate --variant debug [--slug S]   # prints VERSION_CODE, VERSION
 - `VERSION_CODE` = max(ledger, installed on every connected device via
   `adb shell dumpsys package`, committed Gradle code) + 1, taken under a
   `mkdir` lock, so parallel agents never get the same number.
+- Release floor (`--variant release` only, opt-in): when the project's CI
+  release build sets its own code, PROFILE.md says how, e.g.
+  `- release-code-offset: 1000` beside `- release: .github/workflows/release.yml`
+  for `versionCode = 1000 + GITHUB_RUN_NUMBER`. The allocator then also stays
+  above offset + the latest successful run of that workflow
+  (`gh run list -R <origin> -w <workflow> --status success -L 1`), so a check
+  build installs over the published release with the device offline. Runs that
+  skipped publishing overshoot, which is safe. No key = no floor; `gh` missing
+  or offline = a warning and no floor. The ledger record keeps `release_floor`.
 - `VERSION_NAME` = `<semver>-<slug>.<n>`, a SemVer pre-release tag, e.g.
   `1.3.0-reminders.2`. App info shows it, so the phone tells you the branch
   and which install of it. `<semver>` is the release line from PROFILE.md;
@@ -83,8 +92,8 @@ python3 $BI allocate --variant debug [--slug S]   # prints VERSION_CODE, VERSION
   stay unique; `which`/`list` tell the branches apart.
 - `--base-code` overrides the committed code when the project keeps it
   outside `app/build.gradle(.kts)` (version catalog, properties file).
-- Device unreachable → the code comes from the ledger and the committed
-  code only, with a warning on stderr; ship it, never ask the user for a
+- Device unreachable → the code comes from the ledger, the committed
+  code and the release floor (when set), with a warning on stderr naming them; ship it, never ask the user for a
   code. Installing over a build made outside this clone can then still
   fail as a downgrade; `which` names the installed code once the device is
   reachable, and `--base-code` takes it for the one rebuild.

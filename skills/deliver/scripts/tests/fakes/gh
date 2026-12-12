@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Offline `gh` stand-in for `gh run list ... --json number`. Each call appends its argv to
+$GH_FAKE_LOG. $GH_FAKE_RUN = latest successful run number ('' = no runs); $GH_FAKE_FAIL = exit 1."""
+import json
+import os
+import sys
+
+with open(os.environ["GH_FAKE_LOG"], "a") as f:
+    f.write(" ".join(sys.argv[1:]) + "\n")
+if os.environ.get("GH_FAKE_FAIL"):
+    print("error connecting to api.github.com", file=sys.stderr)
+    sys.exit(1)
+if sys.argv[1:3] != ["run", "list"]:
+    sys.exit(1)
+run = os.environ.get("GH_FAKE_RUN", "")
+print(json.dumps([{"number": int(run)}] if run else []))

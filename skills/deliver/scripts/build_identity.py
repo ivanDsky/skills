@@ -5,7 +5,12 @@ The ledger lives in the git common dir (shared by every worktree, never
 committed): <git-common-dir>/agent-builds/versions.jsonl, one line per install.
 
   allocate  every install gets a unique identity, recorded under a lock:
-            versionCode = max(ledger, installed on device, committed) + 1;
+            versionCode = max(ledger, installed on device, committed,
+            release floor) + 1; the release floor (release variant only) is
+            PROFILE `- release-code-offset: N` + the number of the latest
+            successful run of PROFILE `- release:` workflow (gh), for apps
+            whose CI release build sets its own code; no key = no floor;
+            gh missing or offline = a warning, no floor.
             versionName = <semver>-<slug>.<n>: semver is the release line from
             PROFILE.md (untouched here), n counts installs per slug.
             slug = last branch segment, or --slug S (lowercase [a-z0-9-],
@@ -109,6 +114,42 @@ def device_codes(app_id, serial):
         return {}
 
 
+def github_repo(root):
+    """owner/repo of the origin remote when it is GitHub, else None."""
+    try:
+        url = git("remote", "get-url", "origin", cwd=root)
+    except subprocess.CalledProcessError:
+        return None
+    m = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$", url)
+    return m.group(1) if m else None
+
+
+def release_floor(root):
+    """(floor or None, note). Floor = PROFILE `release-code-offset` + the latest
+    successful run number of the PROFILE `release` workflow. A later run that skipped
+    publishing overshoots the released code, which is safe; undershooting is the bug."""
+    offset = profile_value(root, "release-code-offset")
+    if offset is None:
+        return None, None
+    workflow = profile_value(root, "release")
+    if not offset.isdigit() or not workflow:
+        return None, f"release floor skipped: need `- release-code-offset: <int>` and `- release: <workflow>` in PROFILE.md"
+    repo = github_repo(root)
+    if not repo or not shutil.which("gh"):
+        return None, f"release floor skipped: {'gh not installed' if repo else 'origin is not a GitHub repo'}"
+    try:
+        r = subprocess.run(["gh", "run", "list", "-R", repo, "-w", Path(workflow).name, "--status", "success",
+                            "-L", "1", "--json", "number"], capture_output=True, text=True, timeout=20)
+        runs = json.loads(r.stdout) if r.returncode == 0 else None
+    except (subprocess.TimeoutExpired, OSError, ValueError):
+        runs = None
+    if runs is None:
+        return None, f"release floor skipped: `gh run list -R {repo} -w {Path(workflow).name}` failed"
+    if not runs:
+        return None, None
+    return int(offset) + int(runs[0]["number"]), None
+
+
 class Lock:
     def __init__(self, d):
         self.path = d / "lock"
@@ -146,12 +187,15 @@ def cmd_allocate(a):
     ledger = d / "versions.jsonl"
     devices = device_codes(a.app_id, a.serial)
     base = a.base_code if a.base_code is not None else committed_code(root)
+    floor, floor_note = release_floor(root) if a.variant == "release" else (None, None)
+    if floor_note:
+        print(f"build_identity: {floor_note}", file=sys.stderr)
     if a.release and branch not in ("main", "master"):
         sys.exit(f"build_identity: --release only from main/master (on {branch})")
     with Lock(d):
         records = read_ledger(ledger)
         last = max((r["code"] for r in records), default=0)
-        code = max(last, max(devices.values(), default=0), base) + 1
+        code = max(last, max(devices.values(), default=0), base, floor or 0) + 1
         if a.release:
             if any(r.get("release") and r.get("semver") == semver for r in records):
                 sys.exit(f"build_identity: {semver} already released — bump PROFILE.md `version:` first")
@@ -166,12 +210,13 @@ def cmd_allocate(a):
             "code": code, "semver": semver, "n": n, "release": a.release, "version_name": name,
             "apk": apk, "variant": a.variant,
             "branch": branch, "slug": slug, "sha": sha, "worktree": str(Path(root).resolve()),
-            "device_codes": devices, "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "device_codes": devices, "release_floor": floor, "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
         with ledger.open("a") as f:
             f.write(json.dumps(record) + "\n")
     if not devices:
-        print("build_identity: device not reachable — code from ledger/committed only", file=sys.stderr)
+        terms = "ledger/committed" + ("/release floor" if floor else "")
+        print(f"build_identity: device not reachable — code from {terms} only", file=sys.stderr)
     print(f"VERSION_CODE={code}")
     print(f"VERSION_NAME={name}")
     print(f"APK_NAME={apk}")
