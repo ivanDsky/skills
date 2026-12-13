@@ -11,7 +11,10 @@
     "this e2e test fails sometimes on main — find out if it's flaky before we quarantine it",
     "Write the test first for this Svelte 5 ViewModel class that holds $state — no component mounting",
     "My $effect never runs in the Vitest test for this SvelteKit component; how do I test it red-green?",
-    "Every UI ticket ships its own Playwright spec and CI takes half an hour — which of these keyboard and focus checks belong in a jsdom component test instead?"
+    "Every UI ticket ships its own Playwright spec and CI takes half an hour — which of these keyboard and focus checks belong in a jsdom component test instead?",
+    "The release flag for the new import list flips tomorrow — which table tests over data shapes do we need first (empty, long unicode, legacy persisted rows)?",
+    "Where should fixtures for the new parser's table test come from, and should I add golden images for the screen?",
+    "This test failed twice in ten runs — quarantine it now and file the tracking issue"
   ],
   "negative": [
     {

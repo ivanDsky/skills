@@ -1,7 +1,9 @@
 # Visual gate and feedback rounds
 
 Read when `user-check` step 1 meets a UI change (a UI module changed), and
-when step 4 receives layout, spacing or motion feedback. The user's device is
+when step 4 receives layout, spacing or motion feedback. It is a pre-ship check
+on top of the owner's render matrix (`review-change` references/render-matrix.md):
+the captures it grades are those renders. The user's device is
 the slowest oracle in the chain; everything a script or the orchestrator's own
 eyes can see happens before the APK leaves.
 
@@ -75,7 +77,7 @@ the visual evidence; the build is for feel.
 wait for more items. Number every point `F1…` before dispatching anything,
 then widen each instance-level point to its class on the same surface and
 gallery (one 43dp target means check all targets in the screen). One
-implementer takes the whole batch in one go.
+owner takes the whole batch in one go.
 
 **Prototype first.** An F-item that changes layout, spacing or motion is not
 a fast fix yet:

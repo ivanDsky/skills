@@ -79,9 +79,9 @@ studio/test/gradle-managed-devices; AGP Compose preview screenshot testing.)
    or `android preview render` (Android CLI — renders @Previews to PNG, no
    device, no IDE, no Gradle test setup; ideal when the project lacks a
    Roborazzi suite).
-   Which states, sizes and themes get a capture: SKILL.md § What to test,
-   what not to (Screenshot captures); opened by the author, and diffed in CI
-   only where goldens are committed. Catches what semantics miss: overflow,
+   Which states, sizes and themes get a capture: the render matrix
+   (`review-change` render-matrix reference); opened by the author, never
+   committed as new goldens; CI diffs only goldens that already exist. Catches what semantics miss: overflow,
    spacing, alignment, theme breakage.
 4. **Instrumented UI tests on a Gradle Managed Device** — headless ATD images
    (API 27+), configured in Gradle for reproducibility. Only for what the JVM

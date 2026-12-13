@@ -1,6 +1,6 @@
 # Check doc (REVIEW.md)
 
-Read when a feature run reaches `user-check` step 3. The doc goes with the
+Read when a feature run reaches `user-check` step 3 (the one form). The doc goes with the
 build so the user knows what to try and can answer with ids, not sentences.
 It is short on text and rich on visuals; reading it takes under two minutes,
 and trying the build is the point.
@@ -32,11 +32,17 @@ V1 <what the motion is>   ![v1](assets/v1.gif)
 ## Architecture (only if structure changed)
 D1 <one-line what to notice>  <diagram>
 
+## Device-only
+D1 <item from plan.md's Device-only list> → expect <result>
+
+## Decisions (owner's log)
+Q1 <question> - default taken: <x> - overturn? (one line each; P-items as open questions)
+
 ## Assumptions you may veto
-A3, A7 from the spec - one line each.
+A3, A7 from the plan - one line each.
 
 ## Feedback
-Reply `ok`, or by id: "T2: should open the list, not the detail - S1: too dense".
+Reply `ok`, or by id: "T2: should open the list, not the detail - S1: too dense - Q1: no, keep it".
 ```
 
 ## Sourcing the visuals
@@ -53,8 +59,8 @@ Reply `ok`, or by id: "T2: should open the list, not the detail - S1: too dense"
 ## Feedback loop
 
 Every reply becomes an F-id in `.scratch/<slug>/user-check.md`, quoting the
-artifact id it refers to (`F2 ← T2`). Fast fixes follow `user-check` step 4.
+artifact id it refers to (`F2 ← T2`). The feedback goes verbatim to the owner (`user-check` step 4).
 After each round, regenerate the doc for the new build: same ids, new
 assets, changed items marked "(updated)", and the build line naming the new
 `versionName`. On `ok`, the doc stays as the record of what was approved;
-the re-gate reads it.
+the release PR body can cite it.

@@ -14,8 +14,8 @@ interaction: hitl
 requires: []
 ---
 
-> **TL;DR** Diagnoses a reported bug via an evidence ladder — questions, device evidence, repro, recording analysis; fires on any broken-behavior report before fixing.
-> **Related**: skill://tdd (repro as test), skill://assess-teardown (twice-failed module), skill://implement (fix execution)
+> **TL;DR** Diagnoses a reported bug via an evidence ladder — questions, device evidence, repro, recording analysis; fires on any broken-behavior report before fixing; owns the fix-of-fix tripwire (a fix for a fix stops for a root-cause note).
+> **Related**: skill://tdd (repro as test), skill://assess-teardown (twice-failed module), skill://implement (fix execution; carries the tripwire), skill://review-change (reviewer checks the tripwire note), skill://work-tickets (backlog worker runs bugs through here)
 
 # Diagnose a bug
 
@@ -25,10 +25,34 @@ for a half-fix. Evidence is pulled toward the user's real device and toward
 questions that take seconds to answer. Emulator repro is the last rung, and
 frame-by-frame video analysis is below it.
 
+## 0. Fix-of-fix tripwire
+
+Check before any code, on every bug and every check-round fix. It trips when
+the fix would touch code that a fix PR changed within the last 4 weeks
+(`git log --since='4 weeks ago' --grep='^fix' -- <paths>` or the lane's
+merged-PR list for those files), or when the ticket, PR or `user-check` item
+links an earlier fix ("still broken", "again", a reopened ticket). Tripped →
+stop. Before code, write a root-cause note into the ledger (and the ticket):
+
+- why the first fix missed (wrong cause, partial class, untested shape,
+  regression of a neighbor);
+- **which gate should have caught it and did not**, named: a missing test
+  layer (`tdd`), a missing render matrix cell, no data-shape row, a review
+  mandate, a device-only item;
+- the new fix's cause in one line, and the test or capture that now closes
+  that gate.
+
+No gate named → the note is incomplete and the worker does not proceed. The
+reviewer (`review-change`) checks the note when present. A backlog worker in a
+pack stops that ticket (ledgered `Ruling:`) and continues with the next; a
+feature owner logs it and continues only after the note exists. Skipping the
+ladder below because "it is obviously the same bug" is the failure this wire
+exists to catch.
+
 ## 1. Question batch first (one batch, intake format)
 
 Before touching any device, send ONE batch through the ask tool (Claude Code: `AskUserQuestion`; one call,
-`run-intake` step 4; the screenshot request rides along as a note in the
+`plan-feature` question-batch rules; the screenshot request rides along as a note in the
 message before it):
 
 - Expected vs actual, in one line each.
