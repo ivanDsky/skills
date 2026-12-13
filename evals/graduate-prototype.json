@@ -1,7 +1,7 @@
 {
   "skill": "graduate-prototype",
   "positive": [
-    "The prototype answered the question \u2014 keep the state machine module and turn it into real tickets with full review",
+    "The prototype answered the question \u2014 keep the state machine module and turn it into a plan with full review",
     "Graduate the importer prototype: list the modules and I'll pick the ones worth shipping",
     "The demo sold it \u2014 promote the prototype's working parts to feature work so they go through the normal gates",
     "Throw the canvas prototype away, but write down what we learned and archive the branch"
@@ -12,7 +12,7 @@
       "owner": "start"
     },
     {
-      "prompt": "Start implementing the tickets that came out of the graduated prototype",
+      "prompt": "Start implementing the plan checklist that came out of the graduated prototype",
       "owner": "implement"
     },
     {

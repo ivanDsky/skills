@@ -257,7 +257,7 @@ shallow).
 
 ## Trigger rules
 
-- Adding a public composable → rule 1 first; write the reason in the ticket.
+- Adding a public composable → rule 1 first; write the reason in the slice.
 - A Boolean or enum parameter that changes structure → rule 2 (split) or
   rule 8 (slot).
 - A `String`/`ImageVector` content parameter on a reusable component →
@@ -269,7 +269,7 @@ shallow).
 - A use case, mapper or domain model added for UI-only state → delete it;
   the app layering rules do not apply.
 - Changing a public signature in a published module → rule 11.
-- Adding a Svelte component → W1 first, write the reason in the ticket.
+- Adding a Svelte component → W1 first, write the reason in the slice.
 - A Boolean or enum prop that changes structure → W2 (split) or W4
   (snippet).
 - `createEventDispatcher`, `<slot>`, or a bare `export let` in new code →

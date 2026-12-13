@@ -1,6 +1,6 @@
 # Domain and prior-art step
 
-Runs before the intake batch is built, so its findings decide which
+Runs before the question batch is built, so its findings decide which
 questions are still worth asking. Fires when the ask has any of:
 
 - a **creation or authoring flow**: the user makes a thing (a board, a level,
@@ -10,7 +10,7 @@ questions are still worth asking. Fires when the ask has any of:
 - a **rule catalog**: game rules, hint deductions, validation rules,
   scoring, permissions.
 
-None applies → skip it and write `prior-art: n/a` in `intake.md`.
+None applies → skip it and write `prior-art: n/a` in plan.md Assumptions.
 
 ## Output
 
@@ -58,9 +58,9 @@ all dispatched at once, findings written to the file (same on-disk rule as
 - A question the findings answer is dropped from the batch; a gap they
   expose becomes a question.
 - The walkthrough goes in the message before the ask call, and one batch
-  question confirms or corrects it (`run-intake` step 3, authoring rule).
-  The confirmed walkthrough opens the spec's Solution.
-- Catalog lines land in the spec's Solution or Out of scope, never as a
+  question confirms or corrects it (SKILL.md step 3, authoring rule).
+  The confirmed walkthrough opens plan.md's Goal.
+- Catalog lines land in plan.md's Goal or Out of scope, never as a
   sample.
 - Prior-work and convention findings become hard constraints or assumptions
-  in `intake.md`, each with its evidence path.
+  in plan.md, each with its evidence path.

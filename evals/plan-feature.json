@@ -1,0 +1,50 @@
+{
+  "skill": "plan-feature",
+  "positive": [
+    "Plan the new reminders feature with me",
+    "Gather requirements for the new CSV export feature before we write the spec",
+    "Ask me what you need to know to build the billing prototype",
+    "We're adding multi-tenant support — scope it with me, ask your questions in one go",
+    "Run intake on this feature request",
+    "Intake for the new reminders feature — ask me whether it should be extensible",
+    "Scope the board editor with me — check whether I already built something like it in my other projects and how a user would create a board before you ask",
+    "Before the spec for the LinkedIn import, look at what I already have and list the full rule catalog, then ask your questions",
+    "Draft the spec for the export feature from the answers I gave",
+    "Write the spec for friends mode and show me the assumptions, then I'll correct them",
+    "Turn the answers into a spec with a scope matrix for the offline mode setting",
+    "Write the implementation tickets for this spec",
+    "Break the approved plan into tracer-bullet slices, walking skeleton first",
+    "Break this spec into tickets with a DoD and evidence for each",
+    "The spec is approved — turn it into an ordered checklist and hand it to an owner"
+  ],
+  "negative": [
+    {
+      "prompt": "Grill me relentlessly about this design until we reach shared understanding",
+      "owner": "grilling"
+    },
+    {
+      "prompt": "Run two blind lenses on the concept before I decide",
+      "owner": "goldfish-review"
+    },
+    {
+      "prompt": "The results screen crashes when the board is empty",
+      "owner": "diagnose-bug"
+    },
+    {
+      "prompt": "Sketch a quick throwaway prototype of the timeline so I can see it on my phone",
+      "owner": "prototype"
+    },
+    {
+      "prompt": "File these four bugs and the screenshot I just sent into the backlog",
+      "owner": "file-tickets"
+    },
+    {
+      "prompt": "Pick up the ready leaderboard bugs from the backlog",
+      "owner": "work-tickets"
+    },
+    {
+      "prompt": "Design which modules the app should have and how they depend on each other",
+      "owner": "design-architecture"
+    }
+  ]
+}

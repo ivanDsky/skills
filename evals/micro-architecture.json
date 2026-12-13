@@ -1,10 +1,10 @@
 {
   "skill": "micro-architecture",
   "positive": [
-    "Split this feature so the agents can work in parallel",
+    "Split this feature into small files so part N+1 is just a new file",
     "Design how we add new provider types without touching the engine",
     "This screen file keeps causing merge conflicts — restructure it",
-    "Before writing tickets, figure out the file layout for this feature",
+    "Before writing the plan checklist, figure out the file layout for this feature",
     "We need to add a third provider — design it so it's just a new file",
     "Design a reusable chip component for our design system",
     "Should this be a Modifier or a component?",
@@ -17,8 +17,8 @@
       "owner": "design-architecture"
     },
     {
-      "prompt": "Mark the tickets that can run in parallel",
-      "owner": "write-tickets"
+      "prompt": "Order the plan checklist and cut the feature into slices",
+      "owner": "plan-feature"
     },
     {
       "prompt": "Keep the change minimal, no refactoring",
