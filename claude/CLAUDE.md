@@ -1,7 +1,6 @@
-# Skills under Claude Code (ivanDsky/skills, bots branch)
+# Skills under Claude Code (ivanDsky/skills)
 
-Only some skills are installed in a session (`~/.claude/skills` holds a small shared set; an Orca
-bot adds its own role skills in `.claude/skills`). The skills were written for the omp harness.
+Only some skills are installed in a session (`~/.claude/skills` holds a small shared set). The skills were written for the omp harness.
 Read their omp terms this way:
 
 - `skill://<name>/<path>` is the file `~/.local/share/ivandsky-skills/skills/<name>/<path>`;
@@ -27,3 +26,5 @@ Guard hooks (`hooks/claude/` in the skills repo) run on every Bash call, in suba
 kill or script around it) and refuse pkill/killall of Gradle or build-slot, `gradlew --stop`, blind
 `git add`, deleting shared caches, `yes` pipelines, non-canonical `adb install`, raw Taildrop, and commits carrying
 tailnet addresses.
+
+Workflow: one orchestrator plus feature owners (docs/plans/2026-12-workflow-v2.md in the skills repo).
