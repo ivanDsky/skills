@@ -34,7 +34,7 @@ git worktree remove ../<repo>-wt/<NN>
 - Squash title = the PR title in conventional-commit form
   (`feat(play): …`, `fix: …`, `refactor: …`); `caveman-commit` rules apply.
   The title is the changelog line.
-- Body: `open-pr` slice template (≤ ~120 words).
+- Body: `deliver`'s slice template (`deliver`/references/land.md § Trunk runs, ≤ ~120 words).
 
 ## `pr-check: none` — local merge gate, instant merge
 
@@ -46,16 +46,18 @@ every gate runs **before** the PR exists: the PR is a readable diff and
 description, open about a minute, not a waiting room (every open minute is
 a chance for main to move under it). Two owners split the sequence.
 
-**Worker** (worktree from `origin/main`): 1. TDD with touched-module tests,
-local gates (runner, `structure:`, lint) green. 2. `review-change` fast
-tier over `git diff origin/main...HEAD`, fix rounds until clean. 3. Write
-the PR body (`open-pr` slice template) with a `**check:**` line the lane
-fills. 4. `git push -u origin HEAD` (branch only), report `ready`, stop.
-The worker never runs the full suite, never rebases onto main, never opens
-the PR, never merges and never polls.
+**Owner** (the feature owner, worktree from `origin/main`): 1. TDD with
+touched-module tests, local gates (runner, `structure:`, lint, affected
+tests) green: these mechanical gates are the slice gate, there is no
+per-slice review (`review-change` runs once over the feature's range
+before the check). 2. Write the PR body (`deliver`'s slice template) with
+a `**check:**` line the lane fills. 3. `git push -u origin HEAD` (branch
+only), enqueue, follow with `wait`. The owner never runs the full suite
+for a slice, never rebases onto main by hand, never opens the PR, never
+merges outside the lane (no `gh pr merge`) and never polls.
 
-**Orchestrator — the merge lane**: one lane per repository, shared by
-every session that works in it. Each orchestrator enqueues its ready
+**The merge lane**: one lane per repository, shared by
+every session that works in it. Each owner (or backlog worker) enqueues its ready
 tickets and follows them with `merge_lane.py wait` as one async
 background bash job (no turns spent), so it keeps dispatching and
 answering while suites run. The lane lives in
@@ -72,7 +74,7 @@ environment needs that file or `ANDROID_HOME` for the Android SDK.
 ```bash
 ML=~/.agents/skills/ship-to-trunk/scripts/merge_lane.py   # python3 $ML -h: queue fields, results, exit codes
 python3 $ML enqueue --who <run slug> --nn <NN> --worktree ../<repo>-wt/<NN> --title "<conventional title>" \
-  --body-file .scratch/<slug>/pr-<NN>.md [--no-merge] [--red-fix <culprit>] [--full]   # when a worker reports ready
+  --body-file .scratch/<slug>/pr-<NN>.md [--no-merge] [--red-fix <culprit>] [--full]   # when the owner's gates are green
 python3 $ML wait --who <run slug> --nn <NN>   # right after, async: one wait per ready ticket, to its final result
 ```
 
@@ -124,7 +126,7 @@ The PR exists only right before its merge: open about a minute, never a
 waiting room.
 
 Results (one JSON line per ticket, `{"who", "nn", "result", …}`) and what
-the orchestrator does next:
+the owner does next:
 
 - **merged** (`slice: <NN> PR #<n> merged @ <sha7>` with the squash commit
   on main, or `merged (main sha unresolved; tested @ <sha7>)` when gh
@@ -133,18 +135,18 @@ the orchestrator does next:
   line carries both as `sha` (null when unresolved) and `tested`): close the
   ticket (the lane started the watcher).
 - **red** (log path in the line): the ticket turned the batch suite red;
-  dispatch a fix worker into the same worktree with the log path (prompt as
-  `implement`/references/dispatch.md, hard-rules block included), then
-  `enqueue` again when it reports ready. Tickets stacked after it come
+  the owner fixes it in the same worktree and context from the log path
+  (a backlog worker's red follows `work-tickets`), then `enqueue`s again
+  when its gates are green. Tickets stacked after it come
   back `requeued`. A release PR or removal batch (SKILL lifecycle steps
-  5-6) is not fixed: the worker drops the failing flag's removal commit
+  5-6) is not fixed: the owner drops the failing flag's removal commit
   (a release PR puts a one-line release-default-on flip in its place),
   notes the flag for the next release on the ticket, and enqueues again.
-- **conflict**: a worker rebases onto `origin/main` and resolves per
-  Conflicts below, with the fast review of the resolution diff, then the
+- **conflict**: the owner rebases onto `origin/main` and resolves per
+  Conflicts below, with its mechanical gates on the resolution, then the
   ticket is enqueued again. Two tickets of one batch conflicting means they
   touch the same lines: the >~50 lines re-slice rule applies.
-- **waiting_user** (`--no-merge`: unflaggable live change, release PR awaiting the owner's Yes to "Release <X.Y.Z>?"): the PR
+- **waiting_user** (`--no-merge`: unflaggable live change, release PR awaiting the user's Yes to "Release <X.Y.Z>?"): the PR
   is open after a green suite and is never merged by the lane. Ask the user
   through the ask tool (Claude Code: `AskUserQuestion`; `start` § Waiting on the user). On approval:
   `main_health.py status`; green → apply the main-moved verdicts below, `gh pr
@@ -176,8 +178,8 @@ the orchestrator does next:
   Read the reason (the last requeue's), fix what keeps it moving, then
   `enqueue` again (the count starts over).
 - **invalid**: the worktree is gone, holds uncommitted changes, or its HEAD
-  moved after `enqueue` (a worker still running). Nothing touched; the
-  worker finishes, then the ticket is enqueued again. Known risk: a `land`
+  moved after `enqueue` (an owner still working). Nothing touched; the
+  owner finishes, then the ticket is enqueued again. Known risk: a `land`
   killed or crashed between rebasing a ticket and logging its result
   leaves the worktree HEAD moved, so the next run reports it `invalid`;
   `enqueue` it again.
@@ -285,15 +287,15 @@ stacks on a `--no-merge` A (it never merges), and on red main only the
   Ledger the call: `merge: <who>/<NN>,… main moved <k> commits —
   rerun|compile|push (<modules>)` (`<k>`: commits neither batch merged).
 - Merging needs the authority table to let the agent do it (dark /
-  non-behavioral slice + consent line). Otherwise the orchestrator
+  non-behavioral slice + consent line). Otherwise the owner
   enqueues with `--no-merge` and the ticket ends `waiting_user`.
 - `merge_lane.py` applies this mechanically: modules come from
   `include(...)` in `settings.gradle.kts`, project dependencies from
   `project(":x")` and `projects.x` in each module's build file. After 3
   full reruns of main moving a batch is requeued ("main keeps moving");
   compile checks never count, and B counts its own rounds.
-- The PR body is written once by the worker, after the fast review
-  (`open-pr` slice template). The lane fills its `**check:**` line:
+- The PR body is written once by the owner, after its mechanical gates
+  (`deliver`'s slice template). The lane fills its `**check:**` line:
   `local suite green|local affected check green on batch top <sha7>
   (tickets <who>/<NN>,<who>/<NN>)[, then compile green after main moved];
   no PR CI by design`. The ledger line says `suite green tested` or
@@ -365,8 +367,8 @@ push → merge as is), by hand. Rebasing is the slice author's job (under
 
 1. Rebase locally, resolve, re-run the gates, force-push with
    `--force-with-lease` (the slice branch only — never main).
-2. Resolution keeps both intents. Unsure which side wins → stop; a worker
-   reports BLOCKED, the orchestrator asks the user (ask tool);
+2. Resolution keeps both intents. Unsure which side wins → stop; the owner
+   parks it (`decisions.md` P-item) and the orchestrator asks the user (ask tool) at the check;
    never drop the other ticket's change to get green.
 3. Conflict > ~50 lines, or in a file another in-flight ticket owns → the
    tickets were mis-sliced: pause the later ticket, report, re-slice
@@ -422,10 +424,18 @@ check is checked next; the watcher exits once the newest tip is recorded.
 `status` reads only local records: the verdict is the newest one's, a red
 adds `log: <path>`, and `pending: <sha7> not checked yet` says the
 origin/main tip has no record yet. A missing `main-check-cmd:` is an error
-naming that key. Claim, hold, the lane pause and green again work as below.
+naming that key. One local check runs per clone: `watch` holds an flock on
+`<git-common-dir>/agent-builds/main-check.lock` for its whole run, and a
+second watch prints `main_health: waiting for the local check of pid <n>`,
+waits, then finds the tip recorded. A false red (a collision, a flake the
+log proves) clears with `python3 $MH recheck <sha> --who <id>`: it reruns
+the command on that sha, which must be the newest local check, and appends
+a new record (`"recheck": true`, log `main-check-<sha7>-r<n>.log`; the red's
+log stays). A green recheck turns main green; never hand-edit the ledger.
+Claim, hold, the lane pause and green again work as below.
 
-- **Workers never wait on main.** A main run takes up to half an hour and
-  ends green almost every time; a worker that waits idles. Workers push
+- **Owners never wait on main.** A main run takes up to half an hour and
+  ends green almost every time; an owner that waits idles. Owners push
   the branch, report `ready` and stop; the lane's last step is the last
   step anyone takes on a merge: no `gh run watch`, `gh run view` or `gh run
   list`.
@@ -474,7 +484,7 @@ naming that key. Claim, hold, the lane pause and green again work as below.
   depends on (the affected check missed it); `unknown` with no file or
   test pointing at a commit; the first revert or fix did not turn main
   green; or the same test goes red again within a week of a fix. Then the
-  owner (no culprit: the first orchestrator to read the red, with the red
+  owner (no culprit: the first owner or orchestrator to read the red, with the red
   sha as `--culprit`) escalates, with the lane paused throughout: (1) run the full
   suite locally on the red sha (`<suite>`, logged next to the lane's
   logs) to see every failure, not just the first; (2) `diagnose-bug` at
@@ -494,10 +504,10 @@ naming that key. Claim, hold, the lane pause and green again work as below.
   since <date>` for each past date in `src/test` or `src/androidTest`
   Kotlin sources (resources, such as Konsist fixtures, are skipped); exit
   codes stay unchanged.
-- **Owner**: the orchestrator whose merge is the culprit prepares the fix
+- **Owner**: the owner whose merge is the culprit prepares the fix
   in its own worktree: `git revert` of the culprit squash commit (the
-  ticket reopens), or a fix forward when it is one obvious line, then the
-  fast review of the revert or fix. It enqueues the ticket with
+  ticket reopens), or a fix forward when it is one obvious line, then its
+  mechanical gates. It enqueues the ticket with
   `merge_lane.py enqueue … --red-fix <culprit>` and follows it with
   `wait`: a `red_fix` ticket lands alone even on a red main, local suite
   included. After its PR exists the lane records `main_health.py claim

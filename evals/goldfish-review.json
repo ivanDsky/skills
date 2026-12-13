@@ -3,9 +3,9 @@
   "positive": [
     "Get fresh eyes on this feature idea before we write the spec",
     "Play devil's advocate on the plan — someone who hasn't seen our conversation",
-    "Run a blind review of the design before we cut tickets",
+    "Run a blind review of the design before we freeze the plan",
     "Have a few independent reviewers poke holes in the concept: reuse, failure modes, data migration",
-    "Scope is confirmed — pick the two riskiest lenses and challenge the concept before tickets",
+    "Scope is confirmed — pick the two riskiest lenses and challenge the concept before the plan is approved",
     "I gave notes on the prototype twice and the results screen still feels off — get fresh reviewers to click through it and fix what they find"
   ],
   "negative": [
@@ -15,7 +15,7 @@
     },
     {
       "prompt": "Ask me what you need to know before drafting the spec",
-      "owner": "run-intake"
+      "owner": "plan-feature"
     },
     {
       "prompt": "Research how Room auto-migrations handle renamed columns",
@@ -27,7 +27,7 @@
     },
     {
       "prompt": "Show me only the UX-visible assumptions in the spec and post the checkpoint",
-      "owner": "draft-spec"
+      "owner": "plan-feature"
     }
   ]
 }

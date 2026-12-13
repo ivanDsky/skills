@@ -25,7 +25,7 @@ disposition: assumption · non-goal · success criterion · question.
   brief — the lens then reviews the argument, not the idea.
 - Showing one lens another's findings (they converge instead of covering).
 - Treating the result as approval. It is input to the spec; the user's
-  checkpoint stays the gate.
+  approval stays the gate.
 - A lens with nothing new to say still reports "no findings, checked: …" with
   what it looked at; an empty file is not run.
 - Running stage A before scope is confirmed, or more than 2 lenses unasked:
@@ -103,7 +103,7 @@ effort inside the confirmed scope.
   `references/rules-architecture.md` (its scope gate: reusable UI components
   are graded against `micro-architecture`'s `ui-components.md` at the
   ledgered `ui-tier`, never handed a domain layer or ViewModel). Evidence:
-  module map, imports in the files the tickets touch.
+  module map, imports in the files the slices touch.
 
 ### patterns
 - Objective: does the design make part N+1 a new file where the spec's
@@ -117,12 +117,12 @@ effort inside the confirmed scope.
 - Tension partner: reuse (seam vs YAGNI) — the parent records it.
 
 ### file structure
-- Objective: read each ticket's file map: any line whose responsibility
+- Objective: read each slice's file map: any line whose responsibility
   needs "and"; several public types in one file (rules-architecture 20,
-  `structure-checks` exceptions list); a shared `when`/registry that tickets
-  must edit in parallel; file scopes that overlap between parallel tickets;
+  `structure-checks` exceptions list); a shared `when`/registry that several slices
+  must edit; file scopes that overlap between slices;
   files that will exceed the size tripwire. In `trunk` runs: can each
-  ticket merge alone and dark — `flag:` named, live changes identified
+  slice merge alone and dark — `flag:` named, live changes identified
   (`live:`), shared-file edits first-merged (`ship-to-trunk`/references/slicing.md)?
 - Knowledge skill: `micro-architecture`, `structure-checks`
   (`references/rules-structure.md`). Evidence: the file maps and the files

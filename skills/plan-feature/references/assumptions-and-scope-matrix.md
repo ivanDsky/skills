@@ -1,7 +1,7 @@
 # Assumptions and the scope matrix
 
-Read this while writing the spec's Assumptions and Scope matrix sections, and
-again for the checkpoint's pre-post diff (SKILL.md § 3 step 0).
+Read this while writing plan.md's Assumptions and Scope matrix sections, and
+again for the pre-approval diff (SKILL.md step 8).
 
 ## Shown vs assumed
 
@@ -10,11 +10,11 @@ flow, or have to decide it? That covers what appears and where, who sees
 what, order and copy, defaults the user meets, what visibly happens to their
 data, and what it costs them in time or money.
 
-- **Yes → A-item** (A1, A2, ...), shown in full at the checkpoint.
+- **Yes → A-item** (A1, A2, ...), shown in full in the approval digest.
   "A3: friends mode filters the leaderboard; the places tab stays global."
   "A5: an unfinished board autosaves as a draft."
 - **No → `assumed: <decision> — <why>`**, the agent's call, listed under
-  Assumptions → Assumed in `spec.md`, never in the digest.
+  Assumptions → Assumed in `plan.md`, never in the digest.
   "assumed: one table per board, cascade delete — matches puzzle storage."
   "assumed: sync runs as a periodic background job — existing jobs do."
 
@@ -30,7 +30,7 @@ Rules:
   field").
 - An irreversible fork (production deploy, data migration, money, deletion)
   is never an `assumed:` line; it goes to `grilling`.
-- Both lists are decisions: tickets reference them and reviewers grade the
+- Both lists are decisions: slices reference them and reviewers grade the
   build against them. A user correction to either edits the line in place.
 - More than about 12 A-items → run the test again on each; long shown lists
   get rubber-stamped too.
@@ -52,9 +52,9 @@ friends rule three times.
 3. Every `unaffected` cell on a surface the user can see is also an A-item
    ("A9: the places tab stays global in friends mode"). That is the line
    the user is most likely to correct, so it must be in the digest.
-4. Filled before the checkpoint is posted; the pre-post diff fails on an
+4. Filled before the approval is posted; the pre-approval diff fails on an
    empty cell or a visible `unaffected` cell with no A-item. Every affected
-   cell must end up in some ticket's DoD.
+   cell must end up in some slice's DoD.
 
 ```
 | Surface        | Friends mode                      |

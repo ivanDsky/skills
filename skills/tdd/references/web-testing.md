@@ -20,7 +20,9 @@ Cypress) during `map-codebase`; the rungs don't change.
    browser, every commit. (Rung 2 ≈ Android's semantic JVM tests.)
 3. **Pixel evidence, no human** — rendered captures of real components:
    Storybook/Ladle stories + a screenshot test runner, or Playwright
-   component testing. One capture per state × size × theme variant. A
+   component testing. One capture per state × the render matrix (`review-change`
+   references/render-matrix.md), written to `.scratch/<slug>/renders/`, never
+   tracked as new goldens. A
    **separate capture command** (e.g. `pnpm capture`), never part of the
    e2e run: a UI ticket runs it for its own screens; CI runs it only when
    the project commits the captures as goldens and diffs them. Catches

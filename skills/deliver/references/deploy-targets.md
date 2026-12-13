@@ -41,7 +41,7 @@ host, port) — ask or leave the target undeployed.
 
 - For a web app the user will look at on a phone or tablet. It never deploys
   publicly: no Cloudflare, funnel, tunnel, or `wrangler dev --remote|--tunnel`
-  here. Going public needs the owner's explicit go (`deploy-cloudflare`).
+  here. Going public needs the user's explicit go (`deploy-cloudflare`).
 - Build first with the project's build command (PROFILE.md or `package.json`);
   a failed build stops the target. Serve the build output, not the dev server.
 - Serve it as a long-lived service, never a one-shot command that dies with the

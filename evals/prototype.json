@@ -12,7 +12,7 @@
   ],
   "negative": [
     {
-      "prompt": "The prototype answered the question — turn the good parts into tickets",
+      "prompt": "The prototype answered the question — turn the good parts into real work",
       "owner": "graduate-prototype"
     },
     {
@@ -28,7 +28,7 @@
       "owner": "preview-compose"
     },
     {
-      "prompt": "The UI contract is frozen — implement the results-screen tickets to their reference pairs",
+      "prompt": "The UI contract is frozen — implement the results-screen slices to their reference pairs",
       "owner": "implement"
     }
   ]

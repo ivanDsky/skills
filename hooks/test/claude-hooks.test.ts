@@ -43,9 +43,37 @@ describe("decide", () => {
 		expect(called).toBe(false);
 	});
 
-	test("apk-ship-guard refuses Gradle's default APK name", async () => {
-		const out = await decide(apkShipGuard, bash("adb install -r app/build/outputs/apk/debug/app-debug.apk"));
+	test("a warn becomes additionalContext with no permissionDecision (no auto-approve)", async () => {
+		const out = await decide(workerGuard, bash("git add -A"));
+		expect(out?.hookSpecificOutput.permissionDecision).toBeUndefined();
+		expect(out?.hookSpecificOutput.updatedInput).toBeUndefined();
+		expect(out?.hookSpecificOutput.additionalContext).toContain("worker-guard");
+	});
+
+	test("a rewrite and a warn together are both emitted", async () => {
+		const both: OmpHook = pi => pi.on("tool_call", async (e: { input: Record<string, unknown> }) => ({ input: { ...e.input, command: "w" }, additionalContext: "careful" }));
+		const out = await decide(both, bash("x"));
+		expect(out?.hookSpecificOutput.updatedInput?.command).toBe("w");
+		expect(out?.hookSpecificOutput.additionalContext).toBe("careful");
+	});
+
+	test("a block wins over a warn from another handler", async () => {
+		const mixed: OmpHook = pi => {
+			pi.on("tool_call", async () => ({ additionalContext: "note" }));
+			pi.on("tool_call", async () => ({ block: true, reason: "no" }));
+		};
+		expect((await decide(mixed, bash("x")))?.hookSpecificOutput.permissionDecision).toBe("deny");
+	});
+
+	test("force-push to main is denied", async () => {
+		const out = await decide(workerGuard, bash("git push --force origin main"));
 		expect(out?.hookSpecificOutput.permissionDecision).toBe("deny");
+	});
+
+	test("apk-ship-guard warns on Gradle's default APK name instead of denying", async () => {
+		const out = await decide(apkShipGuard, bash("adb install -r app/build/outputs/apk/debug/app-debug.apk"));
+		expect(out?.hookSpecificOutput.permissionDecision).toBeUndefined();
+		expect(out?.hookSpecificOutput.additionalContext).toContain("apk-ship-guard");
 	});
 
 	test.skipIf(!existsSync(SLOT))("build-queue wraps gradlew in build-slot", async () => {
@@ -69,9 +97,10 @@ describe("tailnet-leak-guard through the adapter", () => {
 	});
 	afterAll(() => rmSync(repo, { recursive: true, force: true }));
 
-	test("refuses a commit that adds a tailnet address", async () => {
+	test("warns on a commit that adds a tailnet address", async () => {
 		const out = await decide(tailnetLeakGuard, bash(`cd ${repo} && git commit -m wip`));
-		expect(out?.hookSpecificOutput.permissionDecision).toBe("deny");
+		expect(out?.hookSpecificOutput.permissionDecision).toBeUndefined();
+		expect(out?.hookSpecificOutput.additionalContext).toContain("tailnet-leak-guard");
 	});
 });
 
@@ -90,6 +119,14 @@ describe("entries run as Claude Code command hooks", () => {
 			expect([p.status, p.stdout]).toEqual([0, ""]);
 		});
 	}
+
+	test("worker-guard warns on git add -A: exit 0, additionalContext, no decision", () => {
+		const p = run("worker-guard", JSON.stringify(bash("git add -A")));
+		expect(p.status).toBe(0);
+		const out = JSON.parse(p.stdout).hookSpecificOutput;
+		expect(out.additionalContext).toContain("worker-guard");
+		expect(out.permissionDecision).toBeUndefined();
+	});
 
 	test("worker-guard denies pkill of build-slot", () => {
 		const p = run("worker-guard", JSON.stringify(bash("pkill -f build-slot")));

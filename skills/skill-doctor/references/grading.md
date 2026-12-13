@@ -15,8 +15,7 @@ One grader call sees one session and one axis. A grader that sees several axes l
 
 Run each grader as a `task` subagent (Claude Code: `Agent` with `model: sonnet` or `opus`) or a stateless completion call with an explicit model. Never leave `model` unset; omitted models resolve through config to whatever the role default is that day.
 
-- Graders: `anthropic/claude-sonnet-5-5:high`.
-- If most of the session's own turns ran on Sonnet, grade it with `anthropic/claude-opus-5-5:high` so the grader is not the model under test.
+- Grader models: the `skill-doctor` session grader row of `start`/references/effort-mapping.md § Tier → agent and model (Sonnet high; Opus high when most of the graded session ran on Sonnet, so the grader is not the model under test).
 - Grader prompts are read-only: no edits, no shell beyond reading `RUN_DIR`.
 
 The grader's prompt is the scorer text, the output contract below, then the session data inside a fence:

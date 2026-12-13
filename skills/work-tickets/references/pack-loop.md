@@ -1,33 +1,33 @@
 # Pack loop details
 
-## Brief
+## Slice note
 
-A backlog ticket carries behaviour and acceptance, not the `write-tickets`
-fields. Before dispatch, the session writes `implement`'s brief file
-(`implement`/references/dispatch.md) and fills the missing fields from one
-`scout` pass over the code. They go in the brief only. The ticket stays
-behaviour-level, because file paths go stale.
+A backlog ticket carries behaviour and acceptance, not a plan checklist
+slice's fields. Before coding, the worker writes a short slice note in its
+ledger and fills the missing fields by reading the code itself. They go in
+the note only. The ticket stays behaviour-level, because file paths go
+stale.
 
-| Brief field | Source |
+| Note field | Source |
 |---|---|
 | What to build | the ticket's `## Expected` (bug: plus `## Reproduce`) |
 | DoD | one checkable condition from `## Acceptance`; hands-on tickets also keep the user-facing line for the check batch |
 | Evidence | a re-runnable command: the regression test for a bug, the preview render for UI, `structure:` when files move |
-| File scope | from the scout pass: the files this fix may touch |
-| tier / effort | `start`/references/effort-mapping.md; a p1 bug with a clear repro is usually `standard` / `fast` |
+| File scope | from reading the code: the files this fix may touch |
 | flag | user-visible change → `flag: <Key>` (new or existing release flag, via `wire-dev-settings`); pure fix of broken behaviour → `flag: none`, merged live |
 | Out of scope | the ticket's `## Out of scope`, verbatim |
 
-A brief that cannot get a DoD from the ticket means the ticket is
+A note that cannot get a DoD from the ticket means the ticket is
 underspecified. `set ID --state needs-info` with the missing question; never
 guess a DoD.
 
-## Pack order and parallelism
+## Pack order
 
-- `claim` returns tickets highest priority first, then oldest. Dispatch in
-  that order.
-- Disjoint file scopes run in parallel, one worktree and one worker each.
-  Overlapping scopes serialize in priority order, with a ledger `Ruling:`.
+- `claim` returns tickets highest priority first, then oldest. Work them in
+  that order, one at a time, each in its own worktree off fresh
+  `origin/main`. Enqueue a series of independent slices together
+  (`ship-to-trunk` § Decision rules); otherwise land each ticket before the
+  next.
 - A ticket whose fix turns out to overlap another open ticket's scope in
   another session's claim: finish yours, and the merge loop's rebase handles
   the rest. Never coordinate by editing their ticket.

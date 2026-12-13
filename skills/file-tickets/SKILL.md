@@ -13,7 +13,7 @@ requires: []
 ---
 
 > **TL;DR** Files every point of user feedback as a deduplicated backlog ticket with an agent brief, never implements, and batches hands-on checks of merged tickets into one build.
-> **Related**: skill://work-tickets (downstream: workers claim what this files), skill://start (feature-sized asks go through the full chain), skill://diagnose-bug (bug evidence ladder, run by the worker), skill://user-check (how a build reaches the user), skill://deliver (release notes from done tickets)
+> **Related**: skill://work-tickets (downstream: the backlog worker claims what this files), skill://start (feature-sized asks go to plan-feature, then a feature owner), skill://diagnose-bug (bug evidence ladder, run by the worker), skill://user-check (how a build reaches the user; feedback on a feature in an owner's hands is relayed to that owner verbatim), skill://deliver (release notes from done tickets)
 
 # File tickets
 
@@ -53,8 +53,7 @@ B=~/.agents/skills/work-tickets/scripts/backlog.py   # in this repo: skills/work
    - **Ticket-sized**: one behaviour, no open design question → file it.
    - **Feature-sized**: a new screen, several capabilities, or a design the
      user has not settled → one `enhancement` ticket in `ready-for-human`,
-     brief "feature: needs the /start chain". A session that runs `/start`
-     on it publishes the real slices with `--epic`.
+     brief "feature: needs plan-feature". The orchestrator's `plan-feature` turns it into one plan.md and one tracker issue handed to a feature owner.
 4. File: `python3 $B new --title … --type bug|enhancement|task --area …
    [--priority p1] [--hands-on] [--series …] [--blocked-by …] [--state …]
    --body-file - [--attach <png> …]`. The brief template and the field rules
@@ -74,7 +73,7 @@ B=~/.agents/skills/work-tickets/scripts/backlog.py   # in this repo: skills/work
 
 ## 3. Check batch
 
-Workers never ask the user for a check. A merged ticket that needs the
+The backlog worker and feature owners never ask the user for a check. A merged ticket that needs the
 user's eyes waits in `needs-check`. When the user asks to check, or several
 tickets are waiting, build once and hand over one message covering all of
 them:
@@ -95,8 +94,7 @@ problem → a new ticket.
 
 ## Rules
 
-- Never implement. "Just fix it now" → file a `p1` ticket, tell the user a
-  worker picks it up (`work-tickets` in a worktree), and name the command.
+- Never implement. "Just fix it now" → file a `p1` ticket, tell the user the backlog worker picks it up (`work-tickets`), and name the command.
 - Briefs name behaviour and contracts, never file paths or line numbers: the
   code moves before a worker arrives.
 - One point, one ticket. Never bundle unrelated points to save tickets.

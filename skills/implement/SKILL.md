@@ -1,223 +1,147 @@
 ---
 name: implement
 description: >-
-  Execute tracker tickets one fresh subagent per ticket in tracer-bullet order,
-  fanning out research subagents for declared unknowns first and keeping the
-  append-only ledger current with a Ruling line for every deviation. Use when
-  the frontier has ready tickets, when resuming implementation after an
-  interruption, or after write-tickets produces a ticket set.
+  The feature owner's build loop: work a frozen plan.md checklist slice by
+  slice in one context (TDD, render matrix captures, data-shape fixtures),
+  land each dark slice through the merge lane, then dispatch one blind range
+  review, fix its findings and report ready for check, keeping the append-only
+  ledger current with a Ruling line for every deviation. Use when an owner
+  starts or resumes a plan, when a plan.md checklist has open slices, or after
+  plan-feature freezes a plan.
 interaction: afk
 requires: []
 ---
 
-> **TL;DR** Executes tracker tickets one fresh subagent per ticket in tracer-bullet order, fanning out research first; fires when the frontier has ready tickets, for user-check fast fixes, and for hardening tickets.
-> **Related**: skill://write-tickets (upstream tickets), skill://fan-out-research (declared unknowns), skill://user-check (downstream: user tries the epic; sends fast fixes and hardening tickets back), skill://review-change (gate after hardening), skill://graduate-prototype (prototype re-entry), skill://structure-checks (`structure:` before DONE), skill://ship-to-trunk (`trunk` delivery: one worktree + PR per ticket, merge rules)
+> **TL;DR** The owner works plan.md's checklist in order in one context, lands each dark slice through the lane, runs one blind range review at the end and reports `ready for check` plus its decisions log. Never asks the user, never spawns per slice.
+> **Related**: skill://plan-feature (upstream: frozen plan.md), skill://tdd (per slice, data-shape tests), skill://review-change (render matrix, blind range review), skill://ship-to-trunk (lane script, merge authority), skill://fan-out-research (Unknowns helper), skill://assess-teardown (stuck-slice helper), skill://diagnose-bug (fix-of-fix tripwire home), skill://user-check (downstream check session), skill://graduate-prototype (prototype re-entry), skill://structure-checks (`structure:`); lifecycle and AFK rules: skill://start/references/lifecycle.md
 
 # Implement
 
-You coordinate; workers code. Briefs and reports travel as files, the ledger
-carries the run, and after any interruption the ledger plus git log beat
-recollection.
+You are the feature owner. The plan is frozen; you build it in one context,
+slice by slice. No implementer subagents, no per-slice reviewers, no
+middle layer. The ledger plus git log beat recollection after any
+interruption or compaction.
 
-## 1. Step zero — unknowns
+## 1. Start
 
-1. Read the frontier (`backlog.py list --frontier --epic <slug>`;
-   `work-tickets`/references/backlog.md), each ticket's spec backlink, and
-   PROFILE.md (effort level, debug). Resuming? Trust the ledger, git log
-   and `list --state claimed` over your own memory.
-   Delivery `pr` (PROFILE `## Delivery` or start's answer) → make sure the
-   run branch `<slug>` is checked out before the first dispatch; workers
-   commit on it. Never commit a `pr` run to the default branch. More than
-   ~20 files or several tickets expected → a stack instead: `gh stack init
-   <slug>/01-<ticket>`, then `gh stack add <slug>/<NN>-<ticket>` from the top
-   before each next ticket; concurrent parallel-safe tickets share one
-   layer. A fix (review round, fast fix) commits into the layer that owns
-   the file, then `gh stack rebase --upstack` (`open-pr`/references/stacks.md).
-   Delivery `trunk` → no run branch. Each ticket's worker gets its own
-   worktree from freshly fetched `origin/main` and ends with its PR merged
-   per `ship-to-trunk`/references/merge-loop.md (merge authority: the
-   `ship-to-trunk` table; release and live PRs wait for the user). Frontier =
-   tickets whose parents' PRs are MERGED. Stacks only under
-   `ship-to-trunk`'s exception. `pr-check: none`: a worker ends at "branch
-   pushed, ready" (fast review done, no suite, no rebase, no PR, no merge,
-   no polling); the orchestrator feeds the repository's one merge lane
-   (`ship-to-trunk`/references/merge-loop.md): on each `ready` report it
-   runs `merge_lane.py enqueue --who <slug> --nn <NN> ...` and starts one
-   `merge_lane.py wait --who <slug> --nn <NN>` background bash job for
-   that ticket (the lane is shared by every session: batches of up to 5,
-   one check per batch top (affected tests, or the suite), two batches pipelined, then PR + merge per
-   ticket). A series of independent slices (no slice needs another merged
-   first, e.g. mechanical moves of different packages) is built in
-   parallel or back to back and enqueued together, so one batch tests them
-   with one check; never enqueue a series one ticket at a time as each
-   finishes. It handles each result line per merge-loop.md (red → fix
-   worker, conflict → rebase worker, refused/closed/stuck → the reason
-   first, waiting_user → ask tool, Claude Code: `AskUserQuestion`). The orchestrator also runs one
-   `main_health.py watch --who <slug>`
-   background bash job, started after the run's first merge and after a
-   later merge when none is running; on red it attributes the culprit and
-   claims and fixes it when the culprit is its own merge (`enqueue
-   --red-fix`); the lane pauses while main is red (`wait` exits 3) and
-   resumes when the orchestrator starts `wait` again after green. Flow:
-   `ship-to-trunk`/references/merge-loop.md § Red main.
-2. Claim through the script before any work: `backlog.py claim --as <slug>
-   --epic <slug> --ids <id>` (atomic across sessions; exit 3 = someone else
-   holds it, take the next). A pack from `work-tickets` arrives claimed.
-3. A ticket with `Unknowns` gets research subagents first, one per unknown, in
-   parallel; link every findings file into the ticket before coding starts.
-   Fan-out per ticket effort level (ticket `effort:` field, run default as
-   fallback): fast = none (research only when a ticket is
-   blocked), standard = cap 3, thorough = full parallel. Agent per
-   `start`/references/effort-mapping.md's reviewer/research table: `scout`
-   for code/repo questions, `task` (Claude Code: `Agent`, `general-purpose`) for web/primary sources.
+1. Read `resume.md` (if present), the plan (`.scratch/<slug>/plan.md`, main
+   checkout, absolute path), `grep '^Decision:'` on the ledger, and
+   PROFILE.md (effort level, delivery, `pr-check`, structure command).
+   Resuming: trust ledger, git log, and `plan.md` ticks over memory.
+2. Delivery `trunk`: every slice gets its own worktree from freshly
+   fetched `origin/main` and one small PR (cap and rules:
+   `ship-to-trunk`). Other delivery modes follow PROFILE's `## Delivery`
+   section (`deliver`).
+3. Unknowns in the plan → `fan-out-research` first (helper subagents, one
+   per unknown; findings linked into plan.md before the dependent slice).
+   Fan-out per effort level: fast = none unless a slice is blocked,
+   standard = cap 3, thorough = full parallel.
+4. Claim nothing in the backlog: the feature is one tracker issue linking
+   plan.md. Tick boxes in plan.md as slices land.
 
-## 2. Dispatch
+Questions that only the user can answer: AFK rules in
+`start`/references/lifecycle.md § AFK rules (Qn default, Pn park, never ask).
 
-1. One fresh subagent per ticket, tracer-bullet order (01 walks the path
-   first). Tickets marked parallel-safe (declared disjoint file scopes) may
-   run concurrently, each on its own subagent; shared surfaces wait on their
-   blocking edges. Never two implementers on one tree — if scopes overlap,
-   serialize and ledger the `Ruling:`.
-2. The brief is a FILE: the ticket, the spec backlink, neighbor interfaces,
-   and a Standards block (at most 5 lines — see dispatch.md). Neighbor
-   interfaces and file-scope facts come from one `scout` dispatch, not from
-   the controller reading files — unless the ledger or earlier reports
-   already hold them. The dispatch
-   prompt holds only the brief path, one line of context, the report
-   contract, and the hard-rules block (references/hard-rules.md, verbatim).
-   Never paste session history into a dispatch.
-3. Report contract: the worker writes a report file and replies in at most
-   15 lines — status DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT,
-   commits, one-line test summary, `device:` and `structure:` lines,
-   concerns. Briefs, reports and ledger in caveman voice (`start` § Voice).
-4. Workers never spawn subagents — no helpers, no reviewers. Review belongs
-   to review-change.
-5. Knobs, enforced at dispatch: dispatch per the ticket's `tier:` using
-   `start`/references/effort-mapping.md's *Tier → agent and model* table
-   (agent, model and spawn `effort`; Claude Code: the `Agent` tool, `agent` → `subagent_type`, `task` → `general-purpose`, model family only, no `effort`); never pass `model` to scout/sonic
-   (config-pinned); escalation per the same section. Missing `tier:` → the
-   table's defaults. Missing `effort:` → fall back to the run default.
+## 2. The slice loop
 
-## 3. Inside the ticket — layered skills
+For each unchecked `S<n>` in order (the walking skeleton first):
 
-1. Scope: skills/ponytail governs — understand → reuse → adapt → extend →
-   new code last; the smallest change that fully solves; never cut
-   validation, security, accessibility, or data-loss handling.
-2. Process: skills/tdd at the seams — one failing test, minimal code to pass.
-   Which tests to write and which not: `tdd` § What to test, what not to;
-   each new test's one-line bug goes in the report for the PR body.
-3. Guard: skills/scope-creep-detector the moment a diff touches files the
-   ticket never named — its keep / split / justify verdicts decide.
-4. Knowledge: read what the brief's Standards block names, nothing more.
-   - UI/view tickets: `preview-compose` before any composable (author its
-     `@Preview`s with it); method from `senior-ux` (evaluation framework,
-     computed floors, A/B on the user's hardware); taste from
-     `emil-design-eng`, `ui-ux-pro-max`, `apple-design`; motion named via
-     `animation-vocabulary`. A new or changed reusable composable (public
-     API, `XxxState`, `XxxDefaults`) follows
-     `micro-architecture`/references/ui-components.md at the ledgered
-     `ui-tier`: no use case, domain model or ViewModel for UI-only state.
-   - UI ticket with `Contract:` and `Reference:` lines: before coding, read
-     the contract's `acceptance.md` and `motion.md` and open every reference
-     PNG; each golden matches its reference, motion values come from
-     `motion.md`. No taste calls: an unknown takes the nearest contract
-     ruling or the reversible default, reported `assumed:`; an unavoidable
-     deviation is a `Ruling:` plus DONE_WITH_CONCERNS. The slice reviewer
-     gets the same pairs and fails visible drift
-     (`prototype`/references/contract.md § After freeze).
-   - Feature flags, remote config, dev-facing settings: `wire-dev-settings`
-     before touching configuration code.
-   - Architecture-heavy tickets (new module, new boundary, dependency
-     direction in play): `design-architecture` first, diff graded against its
-     `../design-architecture/references/rules-architecture.md`. Feature
-     split follows `micro-architecture` (stable core + one-file variants,
-     tracer bullet before fan-out); conduct follows `senior-dev`. Brownfield
-     work reuses the map-codebase project map; diagrams via archify.
-   - Android CLI (`android-cli` skill) where it beats raw tooling: renames
-     and blast-radius via `android studio find-usages` (IDE open) or LSP;
-     dependency bumps via `android studio version-lookup`; API questions via
-     `android docs search`; preview renders via `android preview render`
-     when no Roborazzi suite exists.
-   - Verification stops at rung ≤3 of the testing ladder
-     (`tdd`/references/android-testing.md): unit tests and device-free
-     captures only. Never boot an emulator, deploy to a device, or tap
-     through a screen to "check how it looks/works" mid-implementation —
-     that is acceptance evidence, owned by `user-check` and the user. A flow you
-     would verify by hand becomes a persisted semantic JVM test (recipe in
-     the same reference). Report `device: none`; any use needs
-     `device: used because <reason>`, and the installed build comes from
-     `deliver`'s `ship_apk.py` (`deliver`/references/build-identity.md):
-     a unique versionCode from the ledger shared by all worktrees, so
-     parallel agents never downgrade or overwrite each other. The one
-     planned device use is the device-tuned bug: one check APK per round
-     for the user, before any PR (`work-tickets` § 3).
-     Environment/build friction (missing adb, SDK, suspicious Gradle red)
-     goes through `android-env`'s checklist before being believed or
-     re-derived.
-5. Style while writing, not after: `design-architecture`'s
-   `rules-code-style.md` (in design-architecture) governs comments (none by default; the
-   allowlist there is lint-enforced where `structure:` is configured) and names the AI-slop patterns a worker must not
-   emit; review grades against the same file.
-6. Event triggers while writing: creating a file → its one-sentence
-   responsibility is written down first (the ticket's file map; none
-   present → add it to the report); about to add a variant by editing a
-   shared `when`/registry/factory → stop, write a `Ruling:`; introducing a
-   pattern → state its forcing function (a second real variant, or the
-   Extension points assumption in the spec) in the commit body. The
-   `structure:` command from PROFILE.md is green before DONE — fix by
-   splitting; never edit the rules or the allowlist (`structure-checks`).
-7. Every worker reply ends `skipped: … / residual risk: …`.
+1. **Scope**: skills/ponytail governs — understand → reuse → adapt →
+   extend → new code last; smallest change that fully solves; never cut
+   validation, security, accessibility or data-loss handling. Creating a
+   file → write its one-sentence responsibility first; adding a variant by
+   editing a shared `when`/registry/factory → stop, `Ruling:`; introducing
+   a pattern → state its forcing function in the commit body.
+2. **Test first**: `skill://tdd` at the seams, one failing test, minimal
+   code. What to test and what not: `tdd` § What to test, what not to.
+   Data shapes: a slice that reads or writes real data gets table tests over
+   real shapes (`tdd` policy) before any release flag flips.
+3. **Knowledge**, only what the slice names:
+   - UI: `preview-compose` before any composable; method `senior-ux`;
+     taste `emil-design-eng`, `ui-ux-pro-max`, `apple-design`; motion named
+     via `animation-vocabulary`. Reusable composables follow
+     `micro-architecture`/references/ui-components.md. With a plan Contract
+     and references: read `acceptance.md` and `motion.md`, open every
+     reference PNG, match them; no taste calls (nearest contract ruling or
+     reversible default, `assumed:`; unavoidable deviation = `Ruling:`).
+   - Flags, remote config, dev settings: `wire-dev-settings`.
+   - Architecture-heavy slice: `design-architecture` first; feature split
+     per `micro-architecture`; conduct per `senior-dev`.
+   - Android CLI where it beats raw tooling (`android-cli`: find-usages,
+     version-lookup, docs search, preview render).
+   - Style while writing: `design-architecture`'s `rules-code-style.md`
+     (no comments by default). `structure:` from PROFILE is green before
+     the slice lands: fix by splitting, never by editing rules.
+4. **Render matrix** for UI slices: capture the matrix
+   (`review-change`/references/render-matrix.md: 360dp phone + a tablet,
+   light + dark, font scale 1.3, long strings) into
+   `.scratch/<slug>/renders/<S<n>>/`, read the captures yourself, fix what
+   you see. Captures are never committed and are not golden images.
+5. **Verification stops at the device-free rung** (`tdd`/references/
+   android-testing.md ≤3): unit tests and JVM captures. No emulator, no
+   device, no tapping through screens. A flow you would verify by hand
+   becomes a persisted semantic JVM test. Anything only a device can prove
+   goes to plan.md's Device-only list for the check form. Environment
+   friction → `android-env` before believing a red.
+6. **Scope-creep check inline**: the moment the diff touches files the
+   slice's `files:` scope never named, apply `scope-creep-detector`
+   (keep / split / justify).
+7. **Land** through the lane, never by hand: merge authority is
+   `ship-to-trunk` § Merge authority. Dark and no-behavior slices merge on
+   green through `merge_lane.py`; a release PR, a live change (migrations,
+   persisted formats, manifest/permissions, dependency bumps) or a flag flip
+   is a P entry, not a merge. A series of independent slices is enqueued
+   together (one check per batch), never one at a time. Run
+   `main_health.py watch` after the first merge
+   (`ship-to-trunk`/references/merge-loop.md).
+8. **Red** → fix in this same context, re-enqueue. **Flaky** test →
+   measure once with `tdd`'s `flake_rate.py`, quarantine at once with a
+   tracking ticket, never retry in a loop. **Fix-of-fix tripwire**: `diagnose-bug` § 0 decides when it
+   trips; when it does, a root-cause note goes in the ledger before any code.
+9. **Close the slice**: DoD evidence exists, tick the box in plan.md,
+   ledger `slice: S<n> PR #<n> merged @ <sha7>`, overwrite `resume.md`
+   (format: `start`/references/lifecycle.md § Resume file). Every deviation
+   from the plan lands as `Ruling: what — why — cost if wrong`.
 
-## 4. Status handling
+A slice that fails two fix rounds → `assess-teardown` (fresh architect).
+Slice that turns out far bigger than the plan → `Ruling:`, split it in
+plan.md (never silently), continue.
 
-- DONE_WITH_CONCERNS: concerns go to the ledger as deferred findings for
-  review-change. DONE: nothing extra.
-- NEEDS_CONTEXT: answer as a brief addendum file, resume the same worker (Claude Code: `SendMessage` to its agent id).
-  Only the user can answer → the orchestrator asks through the ask tool
-  first (`start` § Waiting on the user); workers never ask the user.
-- Review findings (slice review or `review-change`): the worker that wrote
-  the code fixes them in its same session, per
-  `review-change`/references/fix-loop.md § Fix round.
-- BLOCKED: ledger a `Ruling:`, `backlog.py unclaim <id> --note …`, take another frontier
-  ticket. Four things stop the run and ask the user (ask tool, `start` §
-  Waiting on the user): an irreversible or destructive operation, a
-  security-sensitive action, a side effect outside the worktree norms say
-  to ask about first, a ticket so broken every path forward is a guess.
+## 3. After the last slice
 
-## 5. Close and loop
+1. Mechanical gates for the range: lint, `structure:`, affected tests, render
+   matrix for UI (`review-change` fast tier).
+2. Unless the effort level is fast, dispatch review-change's ONE blind
+   dual-verdict range review over the whole feature range (fresh context,
+   no chat history, reads `plan.md`, the range diff and the render captures;
+   model: effort-mapping.md). Thorough adds the visual lens.
+3. Fix findings yourself: `review-change`/references/fix-loop.md § Fix
+   round. Critical and Important are fixed; Minor go on `review.md`'s
+   `## Deferred` list (`review-change`).
+4. Overwrite `resume.md`, then report (≤10 lines): `ready for check` or
+   `blocked`; PRs landed; the decisions-log summary (Q and P ids);
+   device-only items. Then stop: the orchestrator runs the check session.
 
-1. DoD evidence must exist or the ticket stays claimed. On close: `backlog.py
-   set <id> --state done --note "<evidence>"` (a `hands-on` ticket outside
-   an epic: `--state needs-check`), append the ledger line, take the next
-   frontier ticket — no chat to the user per ticket (`start` § Waiting on
-   the user: milestone digests only). `trunk`: close = PR merged, ledgered
-   `slice: <NN> PR #<n> merged @ <sha>`. `pr-check: none`: the ticket stays
-   `claimed` from `ready` until the lane merges it.
-2. Every deviation from ticket or spec lands as
-   `Ruling: what — why — cost if wrong`.
-3. Frontier empty → hand off by ticket kind. Feature tickets → `user-check`
-   (the user tries the whole epic, not each ticket). Hardening tickets from
-   `user-check`'s re-gate → `review-change`. `trunk`: hand off once the
-   last feature slice merged — the user checks a debug build from `main`
-   with the flag forced on; the release ticket waits for the user's
-   explicit Yes to "Release <X.Y.Z>?" and thorough review, and it
-   removes the flags itself (`ship-to-trunk` lifecycle).
-   Backlog packs (`work-tickets`): no epic, so no user-check hand-off;
-   control returns to `work-tickets` for the next pack.
-4. Fast-fix briefs from `user-check` (`mode: fast-fix`, F-ids listed): the
-   quality bar is off on purpose. No tests, no refactor, no `structure:`;
-   only the smallest change the user asked for, committed `fast(F<n>): …`.
-   Workers dispatch at `standard` tier at most, never Fable
-   (`start`/references/effort-mapping.md, *Work outside tickets*).
-   The section-3 never-cuts (validation, security, accessibility, data
-   loss) still hold. The re-gate pays the rest down. `trunk`: each fast fix
-   and each hardening ticket is a new slice — own worktree, own PR, same
-   merge loop.
-5. Debug on (PROFILE.md): append one ≤4-line entry per ticket to
-   `.scratch/run-log.md`.
+## 4. Check-round feedback
 
-Read [references/dispatch.md](references/dispatch.md) before writing the
-first brief — brief, report, and ledger templates live there.
+The orchestrator relays the user's words verbatim with F-ids
+(`lifecycle.md` § Check feedback relay). You fix them yourself, each fix a
+small slice through the same lane (quality bar stays on: tests for what you
+change). Then mechanical gates plus the tripwire; re-run the blind review on
+the fix delta only when the fixes exceed ~150 changed lines or touch a new
+module. Report again.
+
+## Ledger and voice
+
+`.scratch/<slug>/ledger.md`, append-only: `Decision:` (user), `Ruling:`,
+`assumed:`, `slice:` lines; templates in
+[references/dispatch.md](references/dispatch.md). Ledger, resume and decisions
+files are caveman voice except `decisions.md`, which reaches the user and
+stays plain prose. Debug on (PROFILE.md): one ≤4-line entry per slice in
+`.scratch/run-log.md`.
+
+Helpers (research, teardown, an `open`-tier design question) use the briefs
+in [references/dispatch.md](references/dispatch.md); no other subagent spawns.
 
 Adapted from mattpocock/skills (`implement`) and obra/superpowers
-(`subagent-driven-development`, `executing-plans`), MIT.
+(`executing-plans`), MIT.

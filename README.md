@@ -1,33 +1,38 @@
 # ivandsky-skills
 
-My personal skillset for AI coding agents — one flow, 26 small composable
-skills in the open [Agent Skills](https://agentskills.io/specification)
-format. Install it, run `/start`, and the right stages fire: intake asks the
-few questions worth asking, specs get drafted with marked assumptions, tickets
-carry checkable definitions of done, implementation runs per-ticket subagents,
-review is tiered by effort, and delivery produces build/deploy evidence.
+My personal skillset for AI coding agents — one flow, small composable skills
+in the open [Agent Skills](https://agentskills.io/specification) format.
+Install it, run `/start`, and the right stages fire: you plan a feature with
+one orchestrator session (one question batch, prototypes when the look
+changes, one approval), an AFK feature owner builds it in its own worktree,
+one blind review grades the whole range, and you check it on your phone
+before anything ships.
 
 ## The flow
 
 ```
-/start ──> intake ──> spec (+ one checkpoint) ──> tickets ──> [research]
-       ──> implement ──> user check ──> review ──> deliver (build | deploy)
-                         ↺ feedback → fast fix
-                         ok → re-gate → hardening tickets
-conditional: map-codebase (unmapped repo) · prototype mode · teardown gate
+you ──> orchestrator (one session, the only chat)
+          plan-feature: questions ──> [prototype loop] ──> lenses ──> ONE approval ──> plan.md
+          ──> feature owner (AFK, own worktree, ≤2 at once)
+                implement: checklist in order, TDD, render captures, dark slices landed via the lane
+                review-change: mechanical gates + one blind range review
+                ──> ready for check + decisions log
+          user-check: one build from main, one form ──> feedback verbatim to the same owner
+          deliver: release PR ──> "Release X.Y.Z?"
+conditional: map-codebase (unmapped repo) · prototype mode · teardown gate · backlog worker (≤1)
 ```
 
-The user tries the whole change before any review, test suite or PR body:
-feedback rounds are fast fixes that ignore code quality, and on OK the run
-goes back to design level (spec vs feedback vs code, senior-dev and
-architecture checks) and pays the debt down as hardening tickets. Review
-runs only the tests the change can break; the full suite runs on main's CI,
-and locally only when main goes red in a way nobody expected. The user
-reads code last, in the PR.
+Owners never ask you: an open decision takes a default, is logged in the
+plan's `decisions.md` with what it would cost to undo, and comes back to you
+in the check session, where you confirm or overturn it. Inside a feature the
+owner works sequentially in one context; subagents run only for research,
+the blind range review and the teardown architect. Parallelism runs across
+features. The review runs only the tests the change can break; the full
+suite runs as main's post-merge check. You read code last, in the PR.
 
 Stages are conditional and effort-scaled: the effort level (fast / standard /
 thorough, set per project in `PROFILE.md`, overridable per session) maps to
-subagent thinking, review depth, and which gates block. Prototypes are a flag
+helper thinking, review tier, and which gates block. Prototypes are a flag
 on the same flow, not a second process. When a module fails its second fix
 round, an independent architect decides fix-forward vs teardown.
 
@@ -35,26 +40,30 @@ round, an independent architect decides fix-forward vs teardown.
 through a shared backlog instead: GitHub Issues, or files in the clone's git
 dir, chosen per project at `init-profile`. A feedback session
 (`file-tickets`) turns whatever you say into deduplicated tickets and never
-implements. Worker sessions (`work-tickets`) in any worktree claim packs of up
-to 5 matching tickets atomically and land each as its own small PR, merged
+implements. The backlog worker (`work-tickets`) claims packs of up to 5
+matching tickets atomically and lands each as its own small PR, merged
 dark. Tickets that need your eyes wait in `needs-check` until one batched
 build. A release cuts `main` as it stands, and unfinished tickets roll over.
 
 ```
-feedback session ──file──> backlog ──claim pack──> worker (any worktree) ──PR merged──> done | needs-check
-     └────────── check batch: one build, your replies ──────────────────────────────────────┘
+feedback session ──file──> backlog ──claim pack──> backlog worker ──PR merged──> done | needs-check
+     └────────── check batch: one build, your replies ──────────────────────────────────┘
 ```
 
 ## Skills
 
 **Flow (fresh, authored):**
-`start` · `run-intake` · `draft-spec` · `write-tickets` · `implement` ·
-`user-check` · `review-change` · `deliver` · `map-codebase` · `fan-out-research` ·
+`start` (triage, topology, policy homes) ·
+`plan-feature` (the orchestrator's planning: prior-art scan, one question batch, spec with numbered assumptions and a scope matrix, prototype loop and goldfish lenses before ONE approval, a frozen `plan.md` checklist with DoD and evidence per slice, one tracker issue per feature, owner handoff) ·
+`implement` (the feature owner's build loop: checklist in order in one context, TDD, render captures, each dark slice landed through the lane) ·
+`user-check` (the check session: one build from main, one form with the owner's decisions log; feedback relayed verbatim) ·
+`review-change` (mechanical gates + one blind dual-verdict range review per feature) ·
+`deliver` (build identity, deploy targets, PR bodies as a 2-minute read, per-slice `gh stack`, the release PR) · `map-codebase` · `fan-out-research` ·
 `graduate-prototype` · `assess-teardown` · `init-profile` · `integrate-skill` ·
 `diagnose-bug` (bug reports: evidence ladder, user-time-last) ·
 `file-tickets` (feedback session: deduplicated backlog tickets, batched hands-on checks; never implements) ·
-`work-tickets` (worker session: atomic pack claims, one dark PR per ticket; GitHub Issues or local backend) ·
-`overnight` (unattended session: evening grill until every decision and contingency sits in a night brief, night run that never blocks on you — questions defaulted, logged and isolated so a morning "no" reverts only their work — then one morning check doc and build) ·
+`work-tickets` (backlog worker: atomic pack claims, tickets one at a time in one context, one dark PR each; GitHub Issues or local backend) ·
+`overnight` (unattended session: evening grill until every decision and contingency sits in a night brief, owners run in their normal AFK mode overnight, then one morning check) ·
 `design-architecture` (SOLID payload, wired into spec/implement/review) ·
 `preview-compose` (previews + animation preview verification) ·
 `deploy-firebase` (test users + APK distribution) ·
@@ -65,19 +74,18 @@ feedback session ──file──> backlog ──claim pack──> worker (any w
 `android-env` (session bootstrap: PATH, local.properties, worktree git, device connect, Gradle triage, Studio modal handling) ·
 `web-env` (web/Node session bootstrap: runtime + package-manager resolution, env files, ports, lockfiles, dev-server triage, Playwright evidence) ·
 `svelte-kit3` (SvelteKit 3 / Svelte 5 rules: removed Kit 2 APIs, `#lib` imports, runes-only logic classes testable without a DOM, SSR-safe construction, UI SDK beta gotchas; uses the third-party `svelte-core-bestpractices`, `svelte-code-writer`, `ui-sdk` skills, installed with `npx skills add sveltejs/ai-tools` and `vercel-labs/ui`) ·
-`deploy-cloudflare` (Worker + static assets, D1, Rate Limiting, Turnstile, secrets; a public deploy only on the owner's explicit go in the session; needs the third-party `wrangler` skill from `cloudflare/skills`) ·
+`deploy-cloudflare` (Worker + static assets, D1, Rate Limiting, Turnstile, secrets; a public deploy only on the user's explicit go in the session; needs the third-party `wrangler` skill from `cloudflare/skills`) ·
 `senior-ux` (UX engineering method: framework-judged pixels, measured references, A/B on user hardware, tokens with computed floors, walk-every-state) ·
-`micro-architecture` (feature-level file split: parallel-safe waves, open/closed one-file extension with auto-discovered registries so parallel branches stop colliding on shared append points, single responsibility per file; reusable Compose and Svelte 5 component API — library/app tier, slots/snippets vs params, Modifier vs component, state owner ladder, `XxxDefaults`, with a compiled Compose sample) ·
+`micro-architecture` (feature-level file split: small files, open/closed one-file extension with auto-discovered registries, single responsibility per file; parallelism allowed, not required; reusable Compose and Svelte 5 component API — library/app tier, slots/snippets vs params, Modifier vs component, state owner ladder, `XxxDefaults`, with a compiled Compose sample) ·
 `senior-dev` (judgment defaults: verify before trusting, smallest correct change, reproduce before fixing, own mistakes) ·
 `adopt-tool` (one-pass capability adoption checklist: verify → route → wire → mandate → navigate → eval → demo → ship from repo) ·
-`goldfish-review` (fresh-context lenses on a concept, design or prototype before code: reuse, persona flows, data, failure, best version, verifiability; architecture, patterns, file structure; spec fit, persona walk, UX and taste — concept lenses run only after you confirm scope, at most 2 picked by risk; design lenses: you choose none / up to 3 / all; prototype lenses only when you say a prototype still feels off) ·
+`goldfish-review` (fresh-context lenses on a concept, design or prototype before code: reuse, persona flows, data, failure, best version, verifiability; architecture, patterns, file structure; spec fit, persona walk, UX and taste — concept and design lenses run inside `plan-feature` before the one approval, picked by risk; prototype lenses only when you say a prototype still feels off) ·
 `structure-checks` (two engines, one rule set: Konsist + detekt on Kotlin, ESLint + dependency-cruiser on SvelteKit/TypeScript — one class per file, hard size and complexity caps, layer dependencies, no agent-written comments, no mocking APIs, shrink-only ratchet, opt-in component-API check — the mechanical backstop for file structure, readability and fakes over mocks) ·
-`open-pr` (PR as a 2-minute read: summary, before/after screenshot-test captures, major changes, top-3 review checks with line links, optional diagram; big runs as a per-ticket `gh stack` with fixes landing in the owning layer; start asks trunk, one PR, or straight to main) ·
-`ship-to-trunk` (trunk-based delivery: every ticket a small slice PR merged into main within hours behind a release flag, live changes backward compatible and user-approved, one release PR per epic turns the flags on, removes them and bumps the version on one explicit owner Yes to "Release <X.Y.Z>?"; a leftover ticket removes any the release left) ·
+`ship-to-trunk` (trunk-based delivery: every checklist slice a small PR the owner lands through the lane within hours behind a release flag; the one home of merge authority; live changes backward compatible and user-approved, one release PR per epic turns the flags on, removes them and bumps the version on one explicit user Yes to "Release <X.Y.Z>?"; a leftover ticket removes any the release left) ·
 `prototype` (quick throwaway prototype: one task → one self-contained HTML page, 2-3 switchable variants judged with senior-ux on your phone, one subagent per task + an index page; small picks ported straight into the app, big ones through graduate-prototype; in the chain, the prototype loop whenever a feature or bug fix needs a redesign: your rounds until you say go, fresh-eyes lens rounds when something still feels off, then a frozen contract)
 
 **Adapted (owned text, credited sources):**
-`ponytail` (smallest-change governor) · `run-intake` core mechanics from
+`ponytail` (smallest-change governor) · `plan-feature` question mechanics from
 mattpocock/skills · `tdd` (fakes-over-mocks payload) from obra/superpowers ·
 `scope-creep-detector` from awesome-llm-apps · `goldfish-review` from
 google/elephant-goldfish-model (Apache-2.0) · `prototype` from
@@ -132,13 +140,11 @@ hooks/claude/*.ts       # Claude Code PreToolUse entries running the same hooks 
 hooks/test/             # bun tests for the hooks
 claude/agents/*.md      # Claude Code subagents: reviewer, goldfish, scout, security-reviewer, sonic
 claude/CLAUDE.md        # omp → Claude Code term map, installed into ~/.claude/CLAUDE.md
-claude/bots.json        # Orca bot manifest: shared skills, per-bot skills + settings (§ Claude Code)
-claude/bots/<bot>/SOUL.md # each bot's SOUL.md, installed into ~/.orca/bots/<bot>/
 docs/skill-template/    # copy to skills/<name>/ to start a new skill
 scripts/lint_skills.py  # ported from awesome-llm-apps (Apache-2.0); no argument = every skill
 scripts/test_skills.py  # runs every skills/*/scripts/tests with pytest (lint calls it)
-scripts/claude_install.py # installs the Claude Code pieces and the bots (tests: scripts/tests/)
-scripts/update.sh        # one command after git pull: omp skills, Claude Code and every bot
+scripts/claude_install.py # installs the Claude Code pieces (tests: scripts/tests/)
+scripts/update.sh        # one command after git pull: omp skills, then Claude Code
 ```
 
 ## Writing a skill
@@ -172,47 +178,35 @@ npx skills add ivanDsky/skills
 
 ## Hooks
 
-Rules an agent broke twice in prose are enforced by a hook, and the hook is
-versioned here instead of living only in `~/.omp`. `hooks/pre/worker-guard.ts`
-blocks the mechanically detectable worker hard rules in bash commands
-(`skills/implement/references/hard-rules.md`): `pkill`/`killall` of
-Gradle/Java/build-slot, `gradlew --stop`, `git add -A`/`--all`/`.`, `rm` of
-`~/.gradle`, `~/Library` or `~/.android`, and any `yes` command (`yes | cmd` leaves
-orphaned CPU-bound processes; use the command's `--yes`/`-y` flag). `hooks/pre/tailnet-leak-guard.ts`
-refuses a `git commit` or `git push` whose added lines carry a Tailscale
-address (100.64.0.0/10) or a `*.ts.net` name; device data belongs in the
-gitignored `PROFILE.local.md` (deploy-tailscale § 2). `hooks/pre/build-queue.ts`
-prefixes agent `gradlew` and `ship_apk.py` calls, and `bash <abs path>.sh` scripts
-that run gradlew, with `~/.local/bin/build-slot` (a machine-wide build queue that
-lives outside this repo; without it the hook does nothing). `hooks/pre/apk-ship-guard.ts`
-refuses raw Taildrop copies and `adb install` of APKs without a canonical
-build-identity name (deliver). Install (omp loads every `.ts` in that directory) and test:
+Hooks block only irreversible or cross-lane damage and warn on everything
+else; they are versioned here instead of living only in `~/.omp`. A warning
+lets the call run and adds a notice to the agent's context.
+
+| Hook | Blocks | Warns |
+|---|---|---|
+| `hooks/pre/worker-guard.ts` | `pkill`/`killall` of Gradle/Java/Kotlin/build-slot, `gradlew --stop`, `rm` or `find -delete` of `~/.gradle`, `~/Library`, `~/.android` or an ancestor, force-push to `main`/`master` (`--force*`, `-f`, `+main` refspecs) | `git add -A`/`--all`/`.`, any `yes` pipe (use the command's `--yes`/`-y` flag) |
+| `hooks/pre/tailnet-leak-guard.ts` | a `git push` whose added lines carry a Tailscale address (100.64.0.0/10) or a `*.ts.net` name | the same on `git commit`; device data belongs in the gitignored `PROFILE.local.md` (deploy-tailscale § 2) |
+| `hooks/pre/apk-ship-guard.ts` | — | raw Taildrop copies and `adb install` of APKs without a canonical build-identity name (deliver); real command positions only, never prose or heredocs |
+| `hooks/pre/build-queue.ts` | — | rewrites agent `gradlew` and `ship_apk.py` calls, and `bash <abs path>.sh` scripts that run gradlew, through `~/.local/bin/build-slot` (a machine-wide build queue outside this repo; without it the hook does nothing) |
+
+Install (omp loads every `.ts` in that directory) and test:
 
 ```bash
 mkdir -p ~/.omp/agent/hooks/pre && cp hooks/pre/*.ts ~/.omp/agent/hooks/pre/
 bun test hooks/
 ```
 
-Re-run the `cp` after every change under `hooks/pre/`; the installed copy is
-not a symlink. Limits are listed at the top of each hook.
+`scripts/update.sh` re-runs the `cp`; the installed copy is not a symlink. Limits are listed at the top of each hook.
 
-## Claude Code (Orca bots)
+## Claude Code
 
 The skills are written for omp; the same checkout also runs under plain
-Claude Code, where the 8 Orca bots (intake, planner, designer, builder, fixer,
-lander, tester, coach) run. `scripts/claude_install.py` writes only `~/.claude`,
-`~/.orca/bots/<bot>/` and its store; omp never reads those, and `~/.agents/skills`
-stays the omp install.
+Claude Code. `scripts/claude_install.py` writes only `~/.claude` and its store;
+omp never reads those, and `~/.agents/skills` stays the omp install.
 
-Each bot sees a small shared set plus its own role skills, nothing else. A skill
-list costs context at every session start, so scoping matters: a builder session
-went from 28.2k to 21.5k input tokens.
+Claude Code sees a small shared set (`SHARED_SKILLS` in the script), nothing
+else. A skill list costs context at every session start, so scoping matters.
 
-- Manifest: `claude/bots.json` holds the `shared` set (what worker sessions in
-  PuzzleBox worktrees need: they only get user-level skills), the per-bot
-  `skills`, and each bot's `settings` (model, effortLevel, permissions). The
-  bot's `SOUL.md` lives in `claude/bots/<bot>/`. Change a bot here, not in its
-  folder.
 - Store: `install` copies `skills/`, `hooks/` and `claude/` to
   `~/.local/share/ivandsky-skills`, and links every other skill in
   `~/.agents/skills` (caveman, mattpocock, orchestration, …) into its `skills/`.
@@ -220,22 +214,17 @@ went from 28.2k to 21.5k input tokens.
   breaks nothing, and `skill://<name>` resolves there for every skill, installed
   or not.
 - `~/.claude/skills`: the shared set only. Other symlinks are removed (their
-  original targets are kept in `~/.claude/.skills-bots-install.json`); real
-  directories are reported and left.
-- Bots: each existing `~/.orca/bots/<bot>/` gets `.claude/skills/<skill>` links
-  for its role set, plus `.claude/settings.json` and `SOUL.md` from the manifest.
-  A bot missing in Orca is reported, never created. Anything else in the bot
-  folder is kept. A `settings.json` or `SOUL.md` edited by hand is shown as a
-  diff and overwritten only with `install --force` (after a backup).
+  original targets are kept in `~/.claude/.skills-bots-install.json`, a name from
+  before the bot layer was removed); real directories are reported and left.
 - Settings: one `PreToolUse` group (matcher `Bash`) in `~/.claude/settings.json`
   runs `hooks/claude/<hook>.ts` with bun. Each entry imports the omp hook from
   `hooks/pre/` unchanged through `hooks/claude/adapter.ts`: a block becomes
-  `permissionDecision: "deny"`, a rewrite becomes `updatedInput`. The manifest's
-  `user_settings` turn off claude.ai synced skills (`syncClaudeAiSkills`),
+  `permissionDecision: "deny"`, a warning becomes `additionalContext`, a rewrite
+  becomes `updatedInput`. `USER_SETTINGS`
+  in the script turns off claude.ai synced skills (`syncClaudeAiSkills`),
   bundled skills (`disableBundledSkills`) and the built-in `plugin-authoring`
-  skill (`skillOverrides`). Other keys and hook groups (Orca, Superset) are left
-  as they are, and every write backs the file up to
-  `settings.json.pre-bots-<timestamp>`.
+  skill (`skillOverrides`). Other keys and hook groups are left as they are,
+  and every write backs the file up to `settings.json.pre-bots-<timestamp>`.
 - Subagents: `claude/agents/*.md` symlinked into `~/.claude/agents/`.
 - Note: `claude/CLAUDE.md` goes into a marked block of `~/.claude/CLAUDE.md`. It
   maps `skill://` paths and the omp tools (`task`, `todo`, `ask`, `eval`,
@@ -245,37 +234,29 @@ went from 28.2k to 21.5k input tokens.
 Update everything after a `git pull` (idempotent):
 
 ```bash
-scripts/update.sh            # npx skills update -g (omp), then claude_install.py install + status
-SKIP_OMP=1 scripts/update.sh # Claude Code and bots only
+scripts/update.sh            # npx skills add + update (omp), hook copies, then claude_install.py install + status
+SKIP_OMP=1 scripts/update.sh # Claude Code only
 ```
 
-New machine:
-
-1. Install Orca (it provides the `orchestration` and `orca-cli` skills in
-   `~/.agents/skills`), Claude Code and bun, and clone this repo.
-2. Install omp's skills once; `install` refuses a manifest skill that exists
-   neither here nor in `~/.agents/skills`:
-
-   ```bash
-   for s in ivanDsky/skills mattpocock/skills JuliusBrussee/caveman emilkowalski/skill vercel-labs/skills tw93/Mole; do
-     npx skills add "$s" -g
-   done
-   ```
-
-3. Run `scripts/update.sh`.
-4. Create the 8 bots in the Orca GUI (a bot can't be created from outside Orca),
-   then run `scripts/update.sh` again so the bots get their skills, settings and
-   SOUL.md.
+New machine: install Claude Code and bun, clone this repo, install omp's skills
+once (`install` refuses a shared skill that exists neither here nor in
+`~/.agents/skills`), then run `scripts/update.sh`:
 
 ```bash
-python3 scripts/claude_install.py install [--force]
-python3 scripts/claude_install.py status      # drift per bot: missing/extra skills, edited files
+for s in ivanDsky/skills mattpocock/skills JuliusBrussee/caveman emilkowalski/skill vercel-labs/skills tw93/Mole; do
+  npx skills add "$s" -g
+done
+```
+
+```bash
+python3 scripts/claude_install.py install
+python3 scripts/claude_install.py status      # drift: missing/extra skills, hooks, note
 python3 scripts/claude_install.py uninstall   # restores settings, links and CLAUDE.md; removes the store
 python3 -m pytest scripts/tests/test_claude_install.py
 ```
 
-The store is a copy: changes in this checkout reach Claude Code and the bots
-only after `install`. Limits: the hooks see Bash calls only; skills with
+The store is a copy: changes in this checkout reach Claude Code only after
+`install`. Limits: the hooks see Bash calls only; skills with
 `disable-model-invocation: true` (pick-ui-library, review-animations, handoff)
 are installed but only typable as `/name`, never listed to the model; a
 subagent always gets Claude Code's git status snapshot (goldfish lenses are

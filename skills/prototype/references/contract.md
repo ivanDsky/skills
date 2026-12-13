@@ -4,7 +4,7 @@ All taste decisions for a redesign happen up front on served pages, looping
 with the user until they say it is right. The frozen result is the contract
 the build implements and the gate checks against, so the build runs AFK and
 `user-check` confirms instead of discovering design. Read this when `start`'s
-redesign check routes work here: a feature after spec and before tickets, or
+redesign check routes work here: a feature, called from `plan-feature` § 4 after the spec and before the checklist, or
 a bug or quick fix before any code.
 
 ## When it applies
@@ -129,8 +129,8 @@ The loop's exit freezes the contract. Write
 
 Then ledger `Decision: contract <slug> — frozen <date>`, send the milestone
 digest (`start` § Waiting on the user), and hand off: a feature to
-`write-tickets`, which carries the `Contract:` and `Reference:` lines into
-each UI ticket; a bug or quick fix to its fix ticket, which gains the same
+`plan-feature`, whose checklist carries the `Contract:` and `Reference:` lines
+into each UI slice; a bug or quick fix to its fix ticket, which gains the same
 two lines.
 
 ## After freeze — AFK
@@ -139,10 +139,11 @@ two lines.
   takes the nearest ruling in `contract.md`, else the reversible default,
   ledgered `assumed: <decision> — <ruling or default>` (`start` § Waiting on
   the user). The milestone digest lists them.
-- Workers implement to the `Reference:` pairs (`implement` § 3).
-- Fidelity review: the slice reviewer gets each pair (golden PNG path,
-  reference PNG path) and the ticket's `acceptance.md` lines, opens both
-  images, and fails visible drift: layout or hierarchy, alignment, spacing
+- The owner implements to the `Reference:` pairs (`implement` § 2).
+- Fidelity review: `review-change`'s blind range review gets each pair
+  (render capture from `.scratch/<slug>/renders/`, contract reference PNG
+  path) and the slice's DoD lines, opens both images, and fails visible
+  drift: layout or hierarchy, alignment, spacing
   rhythm, text that wraps or truncates differently, missing or extra
   elements, a colour role swapped, tablet showing the phone layout. Not
   drift: font antialiasing, real data in place of fake data, platform
@@ -155,6 +156,6 @@ two lines.
 Only the user changes it. Their correction is a new `Decision: <screen> —
 <rule> (supersedes <old>)`; update the page, re-capture just that screen
 (`capture_reference.py … --only <screen>`), edit its `acceptance.md` lines,
-and the tickets carrying those references reopen. A worker or reviewer that
+and the slices or tickets carrying those references reopen. A worker or reviewer that
 thinks a reference is wrong reports it as a concern; it never edits the
 contract.

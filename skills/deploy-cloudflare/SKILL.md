@@ -5,16 +5,16 @@ interaction: hitl
 requires: [wrangler]
 ---
 
-> **TL;DR** Local first, then a tailnet-only preview, then ask. No Cloudflare resource is created, changed, read or deployed without the owner's explicit go in this same session.
+> **TL;DR** Local first, then a tailnet-only preview, then ask. No Cloudflare resource is created, changed, read or deployed without the user's explicit go in this same session.
 > **Related**: skill://wrangler, skill://workers-best-practices, skill://frameworks-on-cloudflare (generic Cloudflare detail; do not duplicate), skill://deliver (`web-preview`), skill://deploy-tailscale, skill://svelte-kit3
 
 # Deploy a SvelteKit app to Cloudflare
 
 <critical>
-HARD RULE. A public deploy needs the owner's explicit go, given in this session. An older go, a PROFILE line or a ticket does not count. Until then the app is served on the tailnet only (`skill://deliver` kind `web-preview`). Use Wrangler and `wrangler.jsonc` (what adapter-cloudflare reads), not the new `cf` CLI.
+HARD RULE. A public deploy needs the user's explicit go, given in this session. An older go, a PROFILE line or a ticket does not count. Until then the app is served on the tailnet only (`skill://deliver` kind `web-preview`). Use Wrangler and `wrangler.jsonc` (what adapter-cloudflare reads), not the new `cf` CLI.
 </critical>
 
-Project specifics (Worker and database names, D1 jurisdiction, limits and budgets, what the owner approved) come from `PROFILE.md` and the project's ADRs, never from this skill.
+Project specifics (Worker and database names, D1 jurisdiction, limits and budgets, what the user approved) come from `PROFILE.md` and the project's ADRs, never from this skill.
 
 Commands that need the go: every `wrangler` command without `--local` or `--dry-run` that touches the account (`deploy`, `preview`, `versions upload|deploy`, `secret put|delete`, `rollback`, `delete`, `triggers deploy`, `d1 create`, `d1 execute|migrations apply|export --remote`, `tail`, `login`). `tail` and remote D1 reads touch user data, so they need it too. Local runs and `--dry-run` do not.
 
@@ -41,11 +41,11 @@ Commands that need the go: every `wrangler` command without `--local` or `--dry-
 
 ## 5. The go gate
 
-10. Ask the owner for the go and show: the Worker name, the `*.workers.dev` URL it will have, the `d1 create ... --jurisdiction=<value from the project's decision>` command, which commands touch the account, and any open rate-limit decision (reference § Rate limit period). Done when: the owner's explicit go is in this session. No go means stop and say so.
+10. Ask the user for the go and show: the Worker name, the `*.workers.dev` URL it will have, the `d1 create ... --jurisdiction=<value from the project's decision>` command, which commands touch the account, and any open rate-limit decision (reference § Rate limit period). Done when: the user's explicit go is in this session. No go means stop and say so.
 
 ## 6. Deploy (only after the go)
 
-11. Owner runs `wrangler login` (browser). Then once: `npx wrangler d1 create <DB> --jurisdiction=<value>` (the jurisdiction cannot change later); write the returned `database_id` into `wrangler.jsonc`. Never let `wrangler deploy` auto-provision the database: with no `database_id` it creates one with no jurisdiction.
+11. The user runs `wrangler login` (browser). Then once: `npx wrangler d1 create <DB> --jurisdiction=<value>` (the jurisdiction cannot change later); write the returned `database_id` into `wrangler.jsonc`. Never let `wrangler deploy` auto-provision the database: with no `database_id` it creates one with no jurisdiction.
 12. `npx wrangler d1 migrations apply <DB> --remote`, `npx wrangler secret put TURNSTILE_SECRET`, build, `npx wrangler deploy`. A first-deploy `Types file not found at worker-configuration.d.ts` means run `npx wrangler types` once and redeploy.
 13. Smoke-test the deployed URL (a page, a valid and an invalid write request) and check the D1 row count with `d1 execute --remote`. Done when: the pages load, a valid request stores one row, and an invalid one is rejected. Then update the `PROFILE.md` deploy target note, and report the URL and the version id.
 14. Rollback: `npx wrangler rollback`. A kill-switch var in `vars` stops writes without touching pages: change it, then deploy.

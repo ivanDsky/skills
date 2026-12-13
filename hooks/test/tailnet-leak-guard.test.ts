@@ -81,7 +81,7 @@ describe("hook wiring in a real repo", () => {
 		if (!registered) throw new Error("no handler");
 		return registered;
 	};
-	const call = (command: string) => handler()({ toolName: "bash", input: { command } }) as Promise<{ block?: boolean; reason?: string } | undefined>;
+	const call = (command: string) => handler()({ toolName: "bash", input: { command } }) as Promise<{ block?: boolean; reason?: string; additionalContext?: string } | undefined>;
 
 	beforeAll(() => {
 		const root = mkdtempSync(join(tmpdir(), "leak-guard-"));
@@ -103,19 +103,25 @@ describe("hook wiring in a real repo", () => {
 		expect(await call(`git -C ${repo} commit -m ok`)).toBeUndefined();
 	});
 
-	test("staged address blocks commit, naming PROFILE.local.md", async () => {
+	test("staged address only warns on commit, naming PROFILE.local.md", async () => {
 		writeFileSync(join(repo, "PROFILE.md"), `- tailscale: <host>\n  - device: Pixel @ ${ip(100, 101, 102, 103)}\n`);
 		run(repo, "add", "PROFILE.md");
 		const r = await call(`git -C ${repo} commit -m leak`);
-		expect(r?.block).toBe(true);
-		expect(r?.reason).toContain("PROFILE.local.md");
-		expect(r?.reason).toContain("PROFILE.md");
+		expect(r?.block).toBeUndefined();
+		expect(r?.additionalContext).toContain("PROFILE.local.md");
+		expect(r?.additionalContext).toContain("PROFILE.md");
 	});
 
-	test("unstaged address does not block a plain commit but blocks commit -a", async () => {
+	test("unstaged address does not warn a plain commit but warns commit -a", async () => {
 		run(repo, "reset", "-q");
 		expect(await call(`git -C ${repo} commit -m x`)).toBeUndefined();
-		expect((await call(`git -C ${repo} commit -am x`))?.block).toBe(true);
+		const r = await call(`git -C ${repo} commit -am x`);
+		expect(r?.block).toBeUndefined();
+		expect(r?.additionalContext).toContain("tailnet-leak-guard");
+	});
+
+	test("a commit and push in one command blocks (the push publishes)", async () => {
+		expect((await call(`git -C ${repo} commit -am x && git -C ${repo} push`))?.block).toBe(true);
 	});
 
 	test("outgoing commit with a *.ts.net name blocks push; local file stays clean", async () => {

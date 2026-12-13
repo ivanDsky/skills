@@ -5,8 +5,8 @@ description: >-
   2-3 switchable design variants judged by senior-ux method, or a clickable
   state/logic demo, opened on the user's own phone over the LAN, then ported
   into the app; also runs the chain's prototype loop (user rounds, fresh-eyes
-  lens rounds when something still feels off, freeze) before tickets or a
-  fix. Several tasks → one subagent per task, one page each, plus an index
+  lens rounds when something still feels off, freeze) called from
+  plan-feature before the checklist, or before a fix. Several tasks → one subagent per task, one page each, plus an index
   page. Use when the user says prototype, quick sketch, mock it up, "show me
   options", "would this work?", wants to see a screen or flow before it is
   built into the app, or a feature or bug fix needs a redesign first.
@@ -103,21 +103,21 @@ app theme tokens (new ones named), every state shown, interactions and motion
 (named with `animation-vocabulary` terms), copy strings, and what was faked.
 This is the port's spec.
 
-- **Small port → straight into the app**, no spec or tickets: the port passes
+- **Small port → straight into the app**, no plan or tracker issue: the port passes
   `start`'s quick-task checklist (contained files, no new public interface,
   no persisted data change, no new module). It is real code now: normal
   rules apply — `tdd`, `preview-compose` previews/screenshot tests for every
   state in the handoff, `structure-checks` when configured — and it gets the
   fast-tier `review-change`. The prototype HTML is never copied into the app.
 - **Big port → full flow**: hand the handoff files to `graduate-prototype`,
-  which turns them into tickets for the standard chain.
+  which turns them into a plan.md checklist for an owner.
 - Rejected or discarded → one line in the handoff (what was learned), done.
 
 ## 5. Prototype loop (chain stage)
 
 `start`'s redesign check fires it when the work changes what the user sees
 and nothing approved fixes the look yet: a feature's new or redesigned
-screen, flow or motion (after spec, before tickets), or a bug or quick fix
+screen, flow or motion (called from `plan-feature` § 4, after the spec and before the checklist), or a bug or quick fix
 whose real fix is a redesign (before any code). One opt-out question
 first, "Prototype first? ➡️ yes"; no visible design change → no question
 and no prototype.

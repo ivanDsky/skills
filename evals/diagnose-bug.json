@@ -4,7 +4,10 @@
     "The swipe gesture sometimes flickers and drops the card - fix it",
     "App crashes when I open the gallery twice fast",
     "The saved screen shows the wrong count after rotating",
-    "Here's a screen recording of the bug, the card jumps around 0:04 - figure out what's going on frame by frame"
+    "Here's a screen recording of the bug, the card jumps around 0:04 - figure out what's going on frame by frame",
+    "Users say the share sheet is broken again — the last fix PR touched this file two weeks ago; what do we do before coding?",
+    "This ticket links the earlier fix PR for the same crash — write the root-cause note naming the gate that missed it before touching code",
+    "The check feedback says the grid is still clipped after the previous fix — stop and find out why that fix missed"
   ],
   "negative": [
     {

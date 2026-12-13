@@ -10,8 +10,8 @@ full-class reference; the bias list below is the nano-class core.
 ## When to use
 
 Designing or changing modules, placing a seam, choosing an interface, or
-grading a diff's dependency direction — draft-spec's architecture section,
-implement's architecture-heavy tickets, review-change's thorough tier.
+grading a diff's dependency direction — plan-feature's architecture section,
+implement's architecture-heavy slices, review-change's range review.
 
 Scope gate: rules 13, 14, 15 and 19 (data/domain/UI layers, use cases, state
 machines, observable state) apply to code that owns business state or data.

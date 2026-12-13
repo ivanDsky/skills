@@ -66,8 +66,8 @@ names — never enters a tracked file: a public repo publishes it. It lives in
    forms: machine name (MagicDNS) or `100.x.y.z` IP; `tailscale file cp
    --targets` lists valid copy targets when in doubt.
 5. Never stage or commit such a line, nor `adb connect <ip>:<port>` strings,
-   in scripts or docs; the harness hook `tailnet-leak-guard` refuses a commit
-   or push that adds a `100.64.0.0/10` address or `*.ts.net` name.
+   in scripts or docs; the harness hook `tailnet-leak-guard` blocks a push and
+   warns on a commit that adds a `100.64.0.0/10` address or `*.ts.net` name.
 
 ## 3. Share the APK — pick one channel
 
@@ -76,7 +76,7 @@ names — never enters a tracked file: a public repo publishes it. It lives in
    runs `tailscale file cp <apk> <device>:` itself, with the §2 device name
    and the IP as fallback; `--device D` overrides. A built APK is re-sent with
    `ship_apk.py --apk "$APK_PATH"`. Raw `tailscale file cp` from an agent is
-   refused by the harness hook (`apk-ship-guard`); `tailscale file cp
+   flagged by the harness hook (`apk-ship-guard`); `tailscale file cp
    --targets` stays allowed. Best for one device, one artifact,
    fire-and-forget. On Android the file arrives as a notification in
    Downloads — the phone runs no CLI, so `tailscale file get` never applies

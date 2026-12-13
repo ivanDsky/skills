@@ -15,7 +15,7 @@
     },
     {
       "prompt": "Ask me the load-bearing questions about this feature in one batch before the spec",
-      "owner": "run-intake"
+      "owner": "plan-feature"
     },
     {
       "prompt": "PROFILE.md is missing the testing style section \u2014 just pick one, write it back, and keep going",

@@ -11,7 +11,7 @@ requires: []
 ---
 
 > **TL;DR** Decides fix-forward vs clean redesign for a twice-failed module via a fresh-context architect; fires when a module fails its second fix round.
-> **Related**: skill://review-change (fires teardown gate), skill://implement (rebuild work), skill://diagnose-bug (failure evidence)
+> **Related**: skill://review-change (fires teardown gate), skill://implement (the owner's rebuild work; the architect is its helper), skill://diagnose-bug (failure evidence)
 
 # Assess teardown
 
@@ -75,10 +75,9 @@ the process that broke it.
    the sha in the ledger. It is kept for reference and never merged; its fix
    diffs are not reused.
 4. Rebuild: file a fresh backlog ticket (`work-tickets`/references/backlog.md)
-   referencing the memo path, then dispatch a fresh-context implementer
-   whose brief is only the memo + spec excerpt. New work starts from the
+   referencing the memo path, then rebuild from the memo + spec excerpt only: a fresh owner context (resume.md-style, no old transcript) or the owner itself after a checkpoint. New work starts from the
    base branch and re-enters the normal gates — implement, then
-   review-change. The rebuild implementer spawns no reviewers.
+   review-change. The rebuild spawns no reviewers beyond the one blind range review.
 
 ## 5. Close
 
@@ -92,4 +91,4 @@ Read [references/architect-brief.md](references/architect-brief.md) before
 dispatching the architect — brief, verdict, and memo templates live there.
 
 Adapted from obra/superpowers (`subagent-driven-development` — fix-loop round
-cap, fresh implementers), MIT.
+cap, fresh contexts), MIT.

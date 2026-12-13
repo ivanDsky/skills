@@ -58,7 +58,7 @@ it depends on are settled.
 - May decide alone: naming, internal structure, test shape, ordering,
   anything reversible inside scope.
 - Pre-approved tonight (the user's explicit yes, listed): spec freeze,
-  ticket set, implement, dark merges, a dependency bump, a dev-server
+  plan freeze, implement, dark merges, a dependency bump, a dev-server
   deploy. Each line names its limit.
 - Never at night, not delegable: release, flag flip, production deploy,
   anything public, data deletion, force-push to main, money.
@@ -69,9 +69,9 @@ it depends on are settled.
 
 - Devices awake and reachable? Servers, tokens, rate limits, CI minutes,
   disk. Machines that sleep, VPNs that drop.
-- Who runs it: this session or the bot team, and which models
-  (`start`/references/effort-mapping.md).
-- Default: this session with captains; preflight proves every item.
+- Which models the owners run on (`start`/references/effort-mapping.md).
+- Default: this session launches at most 2 owners and 1 backlog worker;
+  preflight proves every item.
 
 ## 9. Budget and morning time
 

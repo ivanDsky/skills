@@ -8,10 +8,15 @@
     "Ticket is marked effort: fast — run its review gate (expect lint/compile plus JVM-capture evidence, no emulator, no dual-verdict subagent)",
     "Review this fix round — re-review only the fix diff, JVM screenshot-test captures are the evidence",
     "Review the diff: per-axis coverage proof, run the structure check, and triage the findings from the last round",
-    "I approved the build and the hardening tickets are closed — run the review gate, suite once",
     "Review the diff — it adds a public TagGroup composable and its state holder; grade the component API too",
-    "The reviewer found two issues in slice 07 — send them back to the worker that wrote it, one re-review only, escalate if it still fails",
-    "Run the review for this mechanical rename slice — one Haiku reviewer is enough, save the thorough review for the feature range before the flip"
+    "The owner merged the last slice of the reminders feature — run the review pass before reporting ready for check",
+    "Dispatch the one blind range review for this feature: it gets plan.md, the range diff and the render captures, no chat history",
+    "Run the review gate on this UI range — capture the render matrix (360dp, tablet, light/dark, font 1.3, long strings) and have the reviewer open the PNGs",
+    "The range review found two Important findings and three Minors — fix the Important ones, put the Minors on the deferred list",
+    "The release flag flips next — check the data-shape table tests exist before the blind review signs off",
+    "This fix is a fix for a fix and carries a root-cause note — review the second fix against the note",
+    "The user's check-round fixes are 40 changed lines in an existing module — run the mechanical gates and skip a new blind review",
+    "Review the range at standard effort: mechanical gates plus one blind dual-verdict review on Opus, nothing per slice"
   ],
   "negative": [
     {
@@ -28,6 +33,10 @@
     },
     {
       "prompt": "Before you review it, let me test it myself on the device",
+      "owner": "user-check"
+    },
+    {
+      "prompt": "Build me the one APK and the check form with the device-only list and the decisions to confirm",
       "owner": "user-check"
     }
   ]

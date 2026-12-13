@@ -10,7 +10,7 @@ one PR, or when a change cannot hide behind a flag.
 | 01 flag | release flag, off in release, debug toggle | adds `<Key>` |
 | 02..N slices | one capability each, end to end, behind the flag; each builds and passes alone | gated |
 | shared-file edits | registry / DI module / nav graph / `when` entry, alone and first | gated or inert |
-| hardening (after user-check) | fixes plus regression tests for the bug each fixes (`tdd` § What to test, what not to) | gated |
+| check-round fixes (after user-check) | fixes plus regression tests for the bug each fixes (`tdd` § What to test, what not to) | gated |
 | release (written up front, last) | flags removed with the old path they hid (one commit per flag), every other shipped-on flag folded in, then version bump + changelog; one PR, one full suite (`--full`); replaces the flip and cleanup tickets | removes each `<Key>` |
 | leftover removal (batched, lifecycle step 6) | flags a red suite dropped from a release, or flipped outside one; one commit per flag, one PR, one check | removes each `<Key>` |
 
@@ -49,7 +49,7 @@ version moves.
 
 ## Too big for one PR
 
-Split by capability, never by layer: `write-tickets`/references/slicing.md
+Split by capability, never by layer: `plan-feature`/references/slicing.md
 owns how (a thinner capability — one state, one variant, one entry point;
 ~600-line ceiling, this skill's ~400-line cap for `trunk`). Trunk-specific
 aids: one file per variant (`micro-architecture`), or scaffold then fill

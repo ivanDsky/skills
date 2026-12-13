@@ -2,11 +2,11 @@
 name: micro-architecture
 description: >-
   Feature- and task-level architecture — not app architecture. Splits work
-  into files/classes so agents can run them in parallel: file-disjoint
-  scopes, open/closed extension (new behavior = new file, not edits to
+  into small files/classes: open/closed extension (new behavior = new file, not edits to
   existing ones), single responsibility at the smallest useful grain (one
-  interaction, one decision per file). Use when designing a feature, before
-  writing tickets, when parallel dispatch keeps colliding on shared files, or
+  interaction, one decision per file); file-disjoint scopes keep parallel work
+  possible but are not required. Use when designing a feature, before cutting
+  the plan checklist, when shared files keep colliding, or
   when designing a reusable Compose or Svelte 5 component or design-system
   API (slots/snippets vs params, Modifier vs component, where component state
   lives, XxxDefaults, library vs app tier).
@@ -14,36 +14,37 @@ interaction: afk
 requires: [design-architecture for cross-app structure]
 ---
 
-> **TL;DR** Design the feature so that adding part N+1 is a new file and part N is untouched; every file owns one small thing; disjoint files = parallel agents with zero merge conflicts.
-> **Related**: skill://write-tickets (file-disjoint tickets are the output contract), skill://implement (parallel dispatch), skill://design-architecture (cross-app structure — this skill stops where that one starts), skill://senior-dev (the judgment defaults), skill://structure-checks (mechanical enforcement of one responsibility per file; S6 component API), skill://goldfish-review (patterns and file-structure lenses at stage B), skill://user-check (re-gate grades fast-fix code against this file split), skill://review-change (grades the component-API axis against references/ui-components.md), skill://preview-compose (components preview from parameters alone), skill://ship-to-trunk (`trunk` runs: additive slices, branch by abstraction, gate at the entry)
+> **TL;DR** Design the feature so that adding part N+1 is a new file and part N is untouched; every file owns one small thing; small disjoint files keep merges clean and leave parallel work possible.
+> **Related**: skill://plan-feature (the checklist's `files:` scopes and extension question), skill://implement (the owner builds the checklist sequentially), skill://design-architecture (cross-app structure — this skill stops where that one starts), skill://senior-dev (the judgment defaults), skill://structure-checks (mechanical enforcement of one responsibility per file; S6 component API), skill://goldfish-review (patterns and file-structure lenses at stage B), skill://user-check (check-round fixes keep this file split), skill://review-change (grades the component-API axis against references/ui-components.md), skill://preview-compose (components preview from parameters alone), skill://ship-to-trunk (`trunk` runs: additive slices, branch by abstraction, gate at the entry)
 
 # Micro-architecture — the shape of one feature
 
 App architecture decides where modules live and how they talk. Micro-
-architecture decides how ONE feature (or one ticket) decomposes into
-files — optimized for three goals in order: parallel agent execution,
-extension without modification, and the smallest honest responsibility
-per file.
+architecture decides how ONE feature (or one slice) decomposes into
+files — optimized for three goals in order: extension without
+modification, the smallest honest responsibility per file, and file-disjoint
+scopes (so parallel work across features or inside one stays possible; an
+owner works sequentially and does not need it).
 
-## 1. Parallel-first file split
+## 1. File split
 
-The unit of parallelism is the file. Before any code exists, draw the file
-map:
+The file is the unit of change and of merge conflict. Before any code exists,
+draw the file map:
 
-- **File-disjoint waves**: list the files each unit of work touches; if two
-  units touch the same file, they are one unit (or get a blocking edge).
-  Two agents editing one file = serialized anyway, plus conflict risk
+- **File-disjoint units**: list the files each unit of work touches; units
+  that touch the same file are ordered one after the other. Disjoint scopes
+  let two features (or two workers) move at once without conflict; inside
+  one feature the owner builds in order, so this is a bonus, not a rule
   (audited: five tickets serialized on one shared screen file — 107 minutes
-  of pure wait that a different split would have parallelized).
-- **Interfaces cross tickets only as exact signatures**: written once,
-  verbatim, in both the producing and consuming ticket. The producer owns
-  the file; the consumer codes against the signature and stubs the rest.
-- **Shared surface is designed BEFORE fan-out**: the one file everyone
-  would touch (a screen, a registry, DI wiring) is either built first in a
-  tracer-bullet ticket, or split so each agent owns a distinct slice
-  (extension point + their own file). In `trunk` runs that shared edit
-  (registry, DI module, nav graph, `when` entry) is its own tiny ticket,
-  merged first, inert or gated.
+  of pure wait that a different split would have avoided).
+- **Interfaces cross slices only as exact signatures**: written once,
+  verbatim, in the producing and the consuming slice. The producer owns the
+  file; the consumer codes against the signature.
+- **Shared surface is designed first**: the one file everyone would touch (a
+  screen, a registry, DI wiring) is either built first in a tracer-bullet
+  slice, or split so each unit owns a distinct slice (extension point + its
+  own file). In `trunk` runs that shared edit (registry, DI module, nav
+  graph, `when` entry) is its own tiny slice, merged first, inert or gated.
 - **Shared append points are the conflict hotspot**: a hand-edited
   registry or barrel, an import list, a changelog, a `when`/`switch` ladder.
   Two parallel branches each appending one entry land on adjacent lines and
@@ -77,7 +78,7 @@ unavailable. Never modifying part N's logic.
   testable in isolation, O(n) to verify.
 - If adding a feature requires editing two existing files, the split is
   wrong: extract the variation point first (that refactor is its own
-  ticket, done before the fan-out).
+  slice, done first).
 
 ### Auto-discovery recipe (removes the append point)
 
@@ -128,7 +129,7 @@ folder.
   shared file ([towncrier](https://towncrier.readthedocs.io/)); pnpm merges
   `pnpm-lock.yaml` conflicts itself when both sides are valid lockfiles
   ([pnpm](https://pnpm.io/git)). Keep other shared append-only files out of
-  tickets.
+  slices.
 
 ### Patterns that buy this (reach for these first)
 
@@ -174,14 +175,15 @@ agents; (c) testable without scaffolding for unrelated concerns.
 3. List the variants/units; one file each; check they are mutually
    file-disjoint.
 4. Build the core + one variant as a tracer bullet — end-to-end, tested —
-   before fanning out the rest.
-5. Hand the remaining variants to parallel agents; each adds files only.
+   before the rest.
+5. The remaining variants follow in order (or in parallel across owners);
+   each adds files only.
 6. Registration/wiring: none with auto-discovery (the glob finds the new
-   file). Otherwise it lands in one closing ticket (or was a one-line slot
+   file). Otherwise it lands in one closing slice (or was a one-line slot
    from step 2). `trunk` runs: the slot lands first instead, inert or behind
    the release flag.
 
-### Trunk runs — every ticket merges dark
+### Trunk runs — every slice merges dark
 
 - **Additive first**: new class/file/module beside the old one; callers
   switch in a later slice behind the flag.
@@ -208,8 +210,8 @@ sample (Tag, TagGroup, headless holder test) is in
   tier (SHOULD). Infer it per module; `start` asks once when ambiguous.
 - **One component, several files.** `Tag.kt` (composable + previews),
   `TagDefaults.kt`, `TagColors.kt`, `TagGroupState.kt` (+
-  `rememberTagGroupState`). These files are disjoint, so agents can work in
-  parallel, but create only the files the component needs.
+  `rememberTagGroupState`). These files are disjoint, which keeps merges clean; create only the files
+  the component needs.
 - **Ask before building**: if callers compose it from public blocks in a few
   readable lines, it is not a component.
 - **Svelte 5.** The same layering holds: one `.svelte` file is one
@@ -220,13 +222,13 @@ sample (Tag, TagGroup, headless holder test) is in
 
 ## Anti-patterns
 
-- **Hot file**: every ticket touches the same screen/viewmodel — split the
-  screen into per-feature composable files or serialize honestly.
+- **Hot file**: every slice touches the same screen/viewmodel — split the
+  screen into per-feature composable files.
 - **Breadth-first prototypes**: many variants of every axis built before a
   narrow-down gate (audited: ~7 tickets of churn, user kept two). Build
   one variant per axis, let the user pick, then fill.
 - **Interface by conversation**: signatures negotiated in agent messages
-  instead of written in a file both tickets cite — the audited source of
+  instead of written in a file both slices cite — the audited source of
   merge conflicts and stale handoffs.
 - **expect/actual by reflex** (KMP): platform-gating chosen without
   checking the KMP constraint actually applies — cost a dead-end detour.

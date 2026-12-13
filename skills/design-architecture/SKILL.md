@@ -14,7 +14,7 @@ requires: []
 ---
 
 > **TL;DR** Designs and judges module architecture — seams, coupling, dependency rule, ADRs; fires when a spec needs its architecture section or review grades structure.
-> **Related**: skill://draft-spec (architecture section), skill://archify (architecture diagrams), skill://review-change (dependency grading), skill://user-check (re-gate after the user's OK), skill://structure-checks (mechanical form of rules 17/20 and layer checks), skill://goldfish-review (architecture lens at stage B), skill://micro-architecture (reusable UI components: its ui-components payload, outside rules 13/14/15/19)
+> **Related**: skill://plan-feature (the spec's architecture section), skill://archify (architecture diagrams), skill://review-change (dependency grading in the blind range review), skill://structure-checks (mechanical form of rules 17/20 and layer checks), skill://goldfish-review (architecture lens at stage B), skill://micro-architecture (reusable UI components: its ui-components payload, outside rules 13/14/15/19)
 
 # Design architecture
 
@@ -33,13 +33,12 @@ vocabulary and the deepening patterns.
 
 ## When to run
 
-- Greenfield: after intake, before the spec's Solution section firms up —
-  shape the modules first, so tickets cut through real seams (tracer bullet).
-- Brownfield: at implement step zero of any ticket that touches a module edge
+- Greenfield: after the question batch, before the spec's Solution section
+  firms up — shape the modules first, so slices cut through real seams
+  (tracer bullet).
+- Brownfield: at implement step zero of any slice that touches a module edge
   or adds a dependency — assess seams before changes; input is the
   map-codebase project map.
-- Re-gate: `user-check`'s step after the user's OK grades the whole run's
-  diff (fast fixes first) against this skill's rules payload.
 - Review: review-change's architecture axis grades the diff against this
   skill's rules payload at every tier.
 - Any direct ask: "design the modules", "fix this coupling", "is the
@@ -94,11 +93,11 @@ vocabulary and the deepening patterns.
 
 ## Integration notes
 
-- `draft-spec` consults this skill for the spec's architecture section:
+- `plan-feature` consults this skill for the spec's architecture section:
   module boundaries and interface contracts, never file paths.
-- `implement` applies it at step zero of architecture-heavy tickets (new
+- `implement` applies it at step zero of architecture-heavy slices (new
   module, new seam, dependency direction in play) before coding starts.
-- `review-change` (every tier) and `user-check`'s re-gate grade the diff against
+- `review-change` (every tier, including the blind range review's design rows) grades the diff against
   [references/rules-architecture.md](references/rules-architecture.md);
   findings are Critical when the dependency rule breaks.
 - Reusable UI components are out of scope for rules 13, 14, 15 and 19 (the

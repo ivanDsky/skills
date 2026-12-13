@@ -31,7 +31,7 @@ environment config — run it during onboarding, `init-profile`/`map-codebase`).
 | Semantic find-usages / find-declaration | `android studio find-usages` / `find-declaration` (needs Android Studio Quail+ running, `android studio check` first) | `implement` (renames, blast radius), `ponytail-review` |
 | File inspections beyond lint | `android studio analyze-file` | `review-change` fast gate (alongside lint) |
 | Dependency version lookup | `android studio version-lookup` | `implement`, dependency-bump tickets |
-| Official docs search/fetch | `android docs search "<query>"` → `android docs fetch kb://...` | `draft-spec`, `fan-out-research`, `implement` |
+| Official docs search/fetch | `android docs search "<query>"` → `android docs fetch kb://...` | `plan-feature`, `fan-out-research`, `implement` |
 | Scripted emulator control | `android emulator list/create/start/stop` | `tdd` ladder last rung, `diagnose-bug` — scripted, never hand-launched |
 | Deploy APK without launching | `android install --apks="$APK_PATH"` (incremental, faster than adb; APK from `ship_apk.py --build-only`) | `deliver`, `deploy-tailscale` verify installs |
 | Deploy + launch | `android run --apks="$APK_PATH" --activity=<...>` | `deliver` local target |

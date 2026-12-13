@@ -5,8 +5,8 @@ interaction: afk
 requires: []
 ---
 
-> **TL;DR** Implements every change test-first — failing test, minimal passing code, refactor while green — and owns the what-to-test policy; fires on TDD, red-green-refactor, bug repro as test, or "which tests does this need".
-> **Related**: skill://implement (ticket execution), skill://diagnose-bug (bug repro), skill://preview-compose (screenshot tests), skill://structure-checks (structure suite or web lint as evidence), skill://goldfish-review (verifiability lens)
+> **TL;DR** Implements every change test-first — failing test, minimal passing code, refactor while green — and owns the what-to-test policy including data-shape table tests before a flag flip; fires on TDD, red-green-refactor, bug repro as test, or "which tests does this need".
+> **Related**: skill://review-change (render matrix, data-shape gate), skill://ship-to-trunk (flip precondition), skill://implement (owner execution), skill://diagnose-bug (bug repro), skill://preview-compose (screenshot tests), skill://structure-checks (structure suite or web lint as evidence), skill://goldfish-review (verifiability lens)
 
 # TDD
 
@@ -19,7 +19,7 @@ For each behavior, in order:
 1. **Red.** Write one minimal test for one behavior — "and" in the name means two tests. Clear name, real code, literal expected value, assertion on real behavior (never on a stub).
 2. **Watch it fail.** Run that test. It must fail because the feature is missing — not error on a typo, import, or fixture. Fix and re-run until the failure is the expected one.
 3. **Green.** Write the smallest code that passes. No extra options, no early generalizing.
-4. **Watch it pass.** Run the touched module's (or file's) tests, not only the new one. Report and fix every failure they show, including ones you did not cause. Never the full suite: `review-change` runs the affected tests once after its fix loop converges, main's CI runs the full suite after merge, and only an unexpected red main brings it back locally.
+4. **Watch it pass.** Run the touched module's (or file's) tests, not only the new one. Report and fix every failure they show, including ones you did not cause. Never the full suite: `review-change` runs the affected tests once per feature range after its fix loop converges, main's CI runs the full suite after merge, and only an unexpected red main brings it back locally.
 5. **Refactor.** Remove duplication, improve names, extract helpers. Tests stay green; add no behavior.
 6. Repeat from 1 for the next behavior.
 
@@ -35,11 +35,11 @@ For each behavior, in order:
 
 Only discarded throwaway prototypes, generated code, and pure config changes skip the cycle. If a throwaway turns into something kept, restart it test-first.
 
-Code-first by design: a quick task's code and `user-check` fast fixes are written before their tests so the user can try them sooner. After the user's OK, tests go only to logic those fixes changed — rules, state machines, data, persistence — in the re-gate's hardening tickets or fix batch, or in `review-change`. A purely visual fast fix is covered by its golden and gets no pin test. Each test is watched failing by temporarily reverting the change it guards. A test that still passes with the change reverted proves nothing; rewrite it.
+Code-first by design: a quick task's code and check-round fixes (`user-check`) are written before their tests so the user can try them sooner. Tests then go only to logic those fixes changed — rules, state machines, data, persistence — in the same owner context before the fix lands, or in `review-change`'s mechanical gates. A purely visual fix is covered by its render captures and gets no pin test. Each test is watched failing by temporarily reverting the change it guards. A test that still passes with the change reverted proves nothing; rewrite it.
 
 ## What to test, what not to
 
-The one test policy for every skill; `write-tickets`, `implement` and `user-check` link here and never restate it.
+The one test policy for every skill; `plan-feature`, `implement`, `review-change` and `user-check` link here and never restate it.
 
 **Admission.** Every new test names, in one line in the PR body or the ledger, the bug it catches. No answer → the test is not written.
 
@@ -62,14 +62,21 @@ The one test policy for every skill; `write-tickets`, `implement` and `user-chec
 - replay e2e tests that duplicate an existing journey;
 - an e2e spec per UI ticket: behavior a component test in jsdom can see (keys, focus, typed text, state, rendered copy) goes to rung 2, pixels go to the capture command (rung 3), and e2e keeps only the journey (rung 4).
 
-**Screenshot captures** (rung 3 of the testing ladder). PROFILE says whether a project commits them as goldens or keeps them as untracked review renders.
-- One hero state per composable, light and dark, at phone width. Tablet only where the layout branches.
-- Review renders: a UI change renders the screens it touched and opens every PNG itself. Nothing compares pixels, nothing is re-recorded and nothing is proven on a clean main.
-- Committed goldens: shared and design-system goldens (component browser, theme) have one owner; feature workers never re-record them. One record job per milestone, followed by an md5 duplicate check.
+**Data-shape table tests** (the policy home; `ship-to-trunk`'s flip precondition and `review-change` link here). Before a release flag flips, every new parser, mapper and list/UI state has one table test over real data shapes, one row per shape:
+- empty, one item, many items, max length;
+- unicode, RTL and very long strings;
+- nulls and missing optional fields;
+- legacy persisted shapes: every older format version the app may still read, and rows written by the previous release.
+Fixtures come from real data, not invented values: an anonymized export or a captured API/response sample from the user's device or prod-like data checked into the module's test resources (secret-scanned), the persisted-format fixtures kept from earlier releases, and a minimal hand-written row only for a shape no sample covers (max length, null). The expected value in each row is a literal derived by hand (testing-rules 2). Table tests are pure JVM/jsdom tests; they replace, not add to, per-shape one-off tests.
+
+**Screenshot captures** (rung 3 of the testing ladder). No new tracked golden images (user ruling 2026-12-12): captures are untracked review renders under `.scratch/<slug>/renders/`, in the matrix of `review-change` render-matrix reference. Existing golden suites and their screenshot tests stay as they are; do not re-record or delete them.
+- One hero state per composable in the render matrix: phone and tablet, light and dark, font 1.3, long strings.
+- A UI change renders the screens it touched and opens every PNG itself. Nothing compares pixels, nothing is re-recorded and nothing is proven on a clean main.
+- Where goldens already exist, shared and design-system goldens (component browser, theme) have one owner; feature workers never re-record them. One record job per milestone, followed by an md5 duplicate check.
 
 **Flakes.**
 - Measure before calling a red test flaky: `scripts/flake_rate.py --tests '<filter>'` runs it 10 times (through `build-slot`) and prints `pass P/N fail F abort A` per test plus a verdict. Never hand-roll a run-N-times loop.
-- A test with 2 or more non-pass runs out of 10 is quarantined, with a tracked ticket; 10 of 10 is broken, not flaky.
+- A test with 2 or more non-pass runs out of 10 is quarantined at once (disabled with a tag naming its tracking issue) and the tracking issue is filed in the same step; 10 of 10 is broken, not flaky. Never carried red, never re-run until green.
 - A known-failing test is fixed or deleted in the run that meets it, never carried.
 - A wall-clock sleep in a test becomes a test clock.
 

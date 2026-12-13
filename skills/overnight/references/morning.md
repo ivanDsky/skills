@@ -42,7 +42,7 @@ P1 <what> — why it parked — what happens on yes
 ```
 
 Rules:
-- Every Q entry in `questions.md` appears; a Q the user answered during the
+- Every Q entry in each owner's `decisions.md` appears; a Q the user answered during the
   night shows the answer and the rework done.
 - The scorecard is honest: a criterion not exercised is "not met", never
   "met (untested)".

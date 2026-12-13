@@ -146,3 +146,60 @@ def test_slug_rules():
     assert bi.slug_for("feature/Sync Engine!", "abc1234") == "sync-engine"
     assert bi.slug_for("HEAD", "abc1234") == "sha-abc1234"
     assert len(bi.slug_for("x" * 40, "abc")) <= 24
+
+
+def with_release_floor(repo, offset="1000"):
+    """PuzzleBox shape: release.yml builds with versionCode 1000 + run number; origin on GitHub."""
+    profile = repo / "PROFILE.md"
+    profile.write_text(profile.read_text() + f"\n- release-code-offset: {offset}  # release.yml: 1000 + GITHUB_RUN_NUMBER\n")
+    subprocess.run(["git", "remote", "add", "origin", "https://github.com/example/puzzlebox.git"],
+                   cwd=repo, check=True)
+
+
+def test_release_floor_wins_when_device_unreachable(repo, adb, gh, monkeypatch):
+    with_release_floor(repo)
+    seed_ledger(repo, 2574)
+    monkeypatch.setenv("GH_FAKE_RUN", "1605")       # v0.42.1 = code 2605
+    r = run(repo, "allocate", "--variant", "release")
+    assert r.returncode == 0, r.stderr
+    assert "VERSION_CODE=2606" in r.stdout
+    assert "ledger/committed/release floor" in r.stderr
+    assert ledger(repo)[-1]["release_floor"] == 2605
+    assert "-R example/puzzlebox -w release.yml --status success" in gh.read_text()
+
+
+def test_release_floor_below_ledger_does_not_lower_the_code(repo, adb, gh, monkeypatch):
+    with_release_floor(repo)
+    seed_ledger(repo, 2700)
+    monkeypatch.setenv("GH_FAKE_RUN", "1605")
+    assert allocate(repo, variant="release")["VERSION_CODE"] == "2701"
+
+
+def test_no_offset_key_means_no_floor_and_no_gh_call(repo, adb, gh, monkeypatch):
+    subprocess.run(["git", "remote", "add", "origin", "https://github.com/example/puzzlebox.git"], cwd=repo, check=True)
+    monkeypatch.setenv("GH_FAKE_RUN", "1605")
+    assert allocate(repo, variant="release")["VERSION_CODE"] == "101"
+    assert gh.read_text() == ""
+    assert ledger(repo)[-1]["release_floor"] is None
+
+
+def test_debug_variant_skips_the_floor(repo, adb, gh, monkeypatch):
+    with_release_floor(repo)
+    monkeypatch.setenv("GH_FAKE_RUN", "1605")
+    assert allocate(repo, variant="debug")["VERSION_CODE"] == "101"
+    assert gh.read_text() == ""
+
+
+def test_gh_failure_warns_and_builds_without_floor(repo, adb, gh, monkeypatch):
+    with_release_floor(repo)
+    monkeypatch.setenv("GH_FAKE_FAIL", "1")
+    r = run(repo, "allocate", "--variant", "release")
+    assert r.returncode == 0, r.stderr
+    assert "VERSION_CODE=101" in r.stdout
+    assert "release floor skipped" in r.stderr
+
+
+def test_github_repo_from_origin_url(repo):
+    assert bi.github_repo(repo) is None
+    subprocess.run(["git", "remote", "add", "origin", "git@github.com:example/puzzlebox.git"], cwd=repo, check=True)
+    assert bi.github_repo(repo) == "example/puzzlebox"

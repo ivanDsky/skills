@@ -2,7 +2,7 @@
 
 Every ticket lives in one **backlog** per repo, shared by every worktree and
 session. A feedback session files tickets, worker sessions claim them, and
-the feature chain (`write-tickets` → `implement`) publishes and claims through
+the feature chain (`plan-feature` → `implement`) publishes and claims through
 the same backlog. Nothing ticket-shaped lives in one worktree's `.scratch/`:
 `.scratch/<slug>/` keeps a run's spec, ledger, briefs and reports, not its
 tickets.
@@ -45,7 +45,7 @@ setup. Two machines claiming from one GitHub backlog can race.
 | `title` | behaviour-level, domain words | filer |
 | `type` | `bug`, `enhancement`, `task` | filer |
 | `area` | kebab-case product area (`leaderboard`, `sync`, `strands-editor`) | filer; workers filter on it |
-| `epic` | the feature slug when the ticket comes from a spec, else empty | `write-tickets` |
+| `epic` | the feature slug when the ticket comes from a spec, else empty | `plan-feature` |
 | `series` | optional kebab-case name of a refactor or move series that spans several tickets, else empty; see Frontier | filer; `set ID --series S` changes it, `--series ''` clears it |
 | `priority` | `p1` (broken for users), `p2` (default), `p3` (polish) | filer |
 | `state` | see below; exactly one | lifecycle |
@@ -115,5 +115,4 @@ Reference tickets by id plus title in chat and ledgers, never by bare id.
 
 A run that started before this contract keeps its `.scratch/<slug>/tickets/`
 files until each ticket closes; finish it the old way. New tickets never go
-there, including hardening tickets for such a run: they are published to the
-backlog with `--epic <slug>`.
+there: they are published to the backlog with `--epic <slug>`.

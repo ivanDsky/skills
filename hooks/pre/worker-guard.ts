@@ -1,11 +1,16 @@
 // Worker guard: the mechanically detectable rules of skills/implement/references/hard-rules.md.
-// Agents broke these in prose more than once (audit F6), so the bash tool refuses them:
+// Agents broke these in prose more than once (audit F6). Two levels (workflow v2: block only what is
+// destructive or irreversible, warn about the rest):
+// BLOCK (the call does not run):
 //  1. pkill / killall of gradle, java, kotlin or build-slot, `kill` of a pgrep'd gradle/java, `gradlew --stop`
 //     (kills the daemons and queued builds of every other lane on the machine).
-//  2. `git add -A`, `git add --all`, `git add .` (blind staging reverts other work).
-//  3. `rm` (or `find -delete`) of ~/.gradle, ~/Library, ~/.android or an ancestor such as ~
+//  2. `rm` (or `find -delete`) of ~/.gradle, ~/Library, ~/.android or an ancestor such as ~
 //     (shared caches; a full disk is reported BLOCKED, never cleaned by a worker).
-//  4. `yes` as a command (`yes | sdkmanager --licenses`): it never ends by itself, and when its reader hangs or
+//  3. force-push to main/master: `git push --force|-f|--force-with-lease|--force-if-includes` or a `+` refspec
+//     whose target is main or master (or, with no refspec, while main/master is checked out).
+// WARN (the call runs; the model gets a notice as `additionalContext`):
+//  4. `git add -A`, `git add --all`, `git add .` (blind staging can sweep in other work; stage explicit paths).
+//  5. `yes` as a command (`yes | sdkmanager --licenses`): it never ends by itself, and when its reader hangs or
 //     the worker's shell is cut off it is left running at full CPU (24 orphans slowed the merge lane for 56 min).
 //     Use the command's non-interactive flag instead (`--yes`, `-y`, `--assume-yes`, `--non-interactive`).
 // The command is parsed into shell words, so a quoted commit message, an `echo`, a heredoc body or
@@ -15,6 +20,7 @@
 // not inspected; a `cd ~/.gradle && rm -rf caches` is invisible because relative paths are never
 // resolved; `git commit -a` (tracked files only) is allowed; a heredoc piped into a shell is not parsed.
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
+import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import { posix } from "node:path";
 
@@ -229,12 +235,68 @@ function gitSubcommand(args: string[]): { sub: string; rest: string[] } | undefi
 	return undefined;
 }
 
+export type Rule = "kill" | "gradle-stop" | "git-add" | "rm-cache" | "yes-pipe" | "force-push";
 export interface Violation {
-	rule: "kill" | "gradle-stop" | "git-add" | "rm-cache" | "yes-pipe";
+	rule: Rule;
+	level: "block" | "warn";
 	reason: string;
 }
 
-const REASONS: Record<Violation["rule"], string> = {
+/** Blocked rules stop the call; warned rules let it run and show the notice to the model. */
+export const LEVEL: Record<Rule, Violation["level"]> = {
+	kill: "block",
+	"gradle-stop": "block",
+	"rm-cache": "block",
+	"force-push": "block",
+	"git-add": "warn",
+	"yes-pipe": "warn",
+};
+
+const PUSH_OPTS_WITH_VALUE = new Set(["--repo", "-o", "--push-option", "--receive-pack", "--exec", "--signed"]);
+const PROTECTED_BRANCH = /^(?:main|master)$/;
+
+function currentBranch(dir?: string): string | undefined {
+	const p = spawnSync("git", ["branch", "--show-current"], { cwd: dir, encoding: "utf8" });
+	return p.status === 0 ? p.stdout.trim() || undefined : undefined;
+}
+
+/** `git -C <dir>` target of a git argv (args after `git`), if any. */
+function gitDir(args: string[]): string | undefined {
+	const k = args.indexOf("-C");
+	return k >= 0 ? args[k + 1] : undefined;
+}
+
+/** True for a push that force-updates main/master. `branchOf` resolves the checked-out branch for refspec-less pushes. */
+export function isForcePushToMain(rest: string[], branchOf: () => string | undefined): boolean {
+	const dashdash = rest.indexOf("--");
+	const flags = (dashdash < 0 ? rest : rest.slice(0, dashdash)).filter(a => a.startsWith("-"));
+	const operandsList: string[] = [];
+	for (let k = 0; k < rest.length; k++) {
+		const a = rest[k];
+		if (a === "--") { operandsList.push(...rest.slice(k + 1)); break; }
+		if (PUSH_OPTS_WITH_VALUE.has(a)) k++;
+		else if (!a.startsWith("-")) operandsList.push(a);
+	}
+	const refspecs = operandsList.slice(1);
+	const forceFlag = flags.some(a =>
+		a === "--force" || a === "--force-with-lease" || a === "--force-if-includes" ||
+		a.startsWith("--force-with-lease=") || (!a.startsWith("--") && /^-[a-zA-Z]*f[a-zA-Z]*$/.test(a)),
+	);
+	const plus = refspecs.some(r => r.startsWith("+"));
+	if (!forceFlag && !plus) return false;
+	if (refspecs.length === 0) return PROTECTED_BRANCH.test(branchOf() ?? "");
+	return refspecs.some(r => {
+		if (!forceFlag && !r.startsWith("+")) return false;
+		const target = r.replace(/^\+/, "").split(":").pop()?.replace(/^refs\/heads\//, "") ?? "";
+		return PROTECTED_BRANCH.test(target) || (target === "HEAD" && PROTECTED_BRANCH.test(branchOf() ?? ""));
+	});
+}
+
+const REASONS: Record<Rule, string> = {
+	"force-push":
+		"worker-guard: force-pushing main/master rewrites the shared trunk and drops other lanes' merged work. " +
+		"Never force-push trunk: fix forward with a new commit, or `git revert` the bad one. " +
+		"Force-pushing your own feature branch is fine. See skill://ship-to-trunk.",
 	kill:
 		"worker-guard: killing Gradle, Java or build-slot processes by name also kills every other lane's builds on this machine. " +
 		"Wait for your own build (the build-slot queue runs them in turn; a hook adds the build-slot prefix, so seeing it in " +
@@ -245,23 +307,24 @@ const REASONS: Record<Violation["rule"], string> = {
 		"finish (daemons are reused on purpose); if it hangs, report BLOCKED with the log path. " +
 		"See skill://implement/references/hard-rules.md.",
 	"git-add":
-		"worker-guard: blind staging (`git add -A`, `--all`, `.`) swept in other work and once reverted another PR's " +
-		"change. Stage explicit paths: `git status --short`, then `git add path/a path/b` (use `git add -u` only " +
+		"worker-guard (warning, the call ran): blind staging (`git add -A`, `--all`, `.`) swept in other work and once " +
+		"reverted another PR's change. Check `git status --short` and `git diff --cached --stat` before committing. " +
+		"Prefer explicit paths: `git status --short`, then `git add path/a path/b` (use `git add -u` only " +
 		"for already-tracked edits). See skill://implement/references/hard-rules.md.",
 	"rm-cache":
 		"worker-guard: ~/.gradle, ~/Library and ~/.android are shared by every lane; deleting them breaks other " +
 		"builds. Delete only inside your own worktree (`rm -rf build .gradle` with relative paths). Disk full or " +
 		"short on space: report BLOCKED, never free space yourself. See skill://implement/references/hard-rules.md.",
 	"yes-pipe":
-		"worker-guard: `yes | cmd` never ends on its own and is left spinning at full CPU when its reader hangs or the shell " +
+		"worker-guard (warning, the call ran): `yes | cmd` never ends on its own and is left spinning at full CPU when its reader hangs or the shell " +
 		"is cut off (orphaned `yes` processes slowed the merge lane). Use the command's non-interactive flag instead " +
 		"(`--yes`, `-y`, `--assume-yes`, `--non-interactive`; Android licenses: copy the `licenses/` directory); " +
 		"if it has none, feed a finite input (`printf 'y\\n' | cmd`) or report BLOCKED. Never clean up with pkill/killall: " +
 		"stop only processes you started, by pid. See skill://implement/references/hard-rules.md.",
 };
 
-export function findViolations(command: string): Violation[] {
-	const found = new Set<Violation["rule"]>();
+export function findViolations(command: string, branchOf?: (dir?: string) => string | undefined): Violation[] {
+	const found = new Set<Rule>();
 	const cmds = commandsOf(command);
 	const killsByPid = cmds.some(c => base(c[0]) === "kill");
 	for (const argv of cmds) {
@@ -273,6 +336,7 @@ export function findViolations(command: string): Violation[] {
 		if (/^gradlew?(?:\.bat)?$/.test(name) && args.includes("--stop")) found.add("gradle-stop");
 		if (name === "git") {
 			const git = gitSubcommand(args);
+			if (git && git.sub === "push" && isForcePushToMain(git.rest, () => (branchOf ?? currentBranch)(gitDir(args)))) found.add("force-push");
 			if (git && (git.sub === "add" || git.sub === "stage")) {
 				const afterDashes = git.rest.indexOf("--");
 				const blind = git.rest.some((a, k) =>
@@ -294,7 +358,7 @@ export function findViolations(command: string): Violation[] {
 			}
 		}
 	}
-	return [...found].map(rule => ({ rule, reason: REASONS[rule] }));
+	return [...found].map(rule => ({ rule, level: LEVEL[rule], reason: REASONS[rule] }));
 }
 
 export default function workerGuard(pi: ExtensionAPI): void {
@@ -315,6 +379,8 @@ export default function workerGuard(pi: ExtensionAPI): void {
 			}
 			return;
 		}
-		if (violations.length > 0) return { block: true, reason: violations.map(v => v.reason).join(" ") };
+		const blocks = violations.filter(v => v.level === "block");
+		if (blocks.length > 0) return { block: true, reason: blocks.map(v => v.reason).join(" ") };
+		if (violations.length > 0) return { additionalContext: violations.map(v => v.reason).join(" ") };
 	});
 }

@@ -19,7 +19,7 @@ requires: [Gradle build for the Kotlin engine, Node project with ESLint for the 
 ---
 
 > **TL;DR** Prose rules about structure, comments and mocks get ignored; a failing lint does not. This skill installs the checks on either engine, owns the ratchet, and defines the worker contract: fix by splitting, never edit rules or suppress.
-> **Related**: skill://design-architecture (rule text: rules-architecture 17, 19–21 and rules-code-style Comments; this skill enforces, never redefines), skill://micro-architecture (file maps, auto-discovery, one-file-per-variant; its ui-components payload is enforced in part), skill://tdd (testing-rules fakes over mocks, enforced as S8), skill://write-tickets (file map + Evidence), skill://implement (`structure:` before DONE), skill://review-change (runs it in the fast tier), skill://init-profile (opt-in, `structure:` command)
+> **Related**: skill://design-architecture (rule text: rules-architecture 17, 19–21 and rules-code-style Comments; this skill enforces, never redefines), skill://micro-architecture (file maps, auto-discovery, one-file-per-variant; its ui-components payload is enforced in part), skill://tdd (testing-rules fakes over mocks, enforced as S8), skill://plan-feature (file map + Evidence per slice), skill://implement (`structure:` before DONE), skill://review-change (runs it in the fast tier), skill://init-profile (opt-in, `structure:` command)
 
 # Structure checks
 
@@ -105,8 +105,8 @@ scratch lab on 2026-11-23; untested parts are marked `[unverified]` there.
   - Web: `eslint.config.*`, `tools/eslint/**`, `.dependency-cruiser.*`,
     `eslint-suppressions.json`, `tools/e2e-budget.sh`, the CI growth check.
 
-  Needing a change is NEEDS_CONTEXT or a `Ruling:` the controller or user
-  signs.
+  Needing a change is a `Pn` entry in decisions.md (`start`/references/
+  lifecycle.md § AFK rules).
 - A new file lands with its responsibility in the ticket's file map. The
   split is by responsibility, not by line count — a file shredded into
   fragments to dodge a cap (`utils2`, `part2`) is a worse failure than the one
