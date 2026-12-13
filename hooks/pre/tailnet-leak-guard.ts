@@ -1,7 +1,8 @@
 // Tailnet leak guard: device addresses never reach a commit or a push (audit F1).
 // A public repo once published a test device's Tailscale address, adb port and tailnet name from
 // PROFILE.md. Device data lives in the gitignored PROFILE.local.md (skill://deploy-tailscale §2);
-// this hook refuses the commit/push that would carry it anyway:
+// this hook acts on the commit/push that would carry it anyway: a commit only WARNS (reversible: amend before
+// pushing; the notice reaches the model as additionalContext), a push BLOCKS (it publishes):
 //  - `git commit`: the staged diff (`git diff --cached -U0`; with `-a`/`--all` the diff against HEAD).
 //  - `git push`: the outgoing commits (`git diff -U0 <upstream>...HEAD`, falling back to origin/HEAD, origin/main).
 // Only ADDED lines are scanned, for a Tailscale CGNAT address (100.64.0.0/10 = 100.64.x.x–100.127.x.x)
@@ -81,6 +82,12 @@ export function diffFor(action: GitAction): string | undefined {
 	return undefined;
 }
 
+const COMMIT_NOTICE =
+	"tailnet-leak-guard (warning, the commit ran): the commit adds a Tailscale address (100.64.0.0/10) or a *.ts.net " +
+	"name to a tracked file. Fix it before any push (the push is blocked while the leak is in outgoing commits): move " +
+	"the data to the gitignored PROFILE.local.md, then `git commit --amend` or a follow-up commit. " +
+	"See skill://deploy-tailscale §2.";
+
 export default function tailnetLeakGuard(pi: ExtensionAPI): void {
 	pi.on("tool_call", async event => {
 		if (event.toolName !== "bash") return;
@@ -88,10 +95,16 @@ export default function tailnetLeakGuard(pi: ExtensionAPI): void {
 		const command = typeof input.command === "string" ? input.command : undefined;
 		if (!command || !/\bgit\b/.test(command)) return;
 		try {
+			let warn: string | undefined;
 			for (const action of gitActions(command)) {
 				const leak = findLeak(diffFor(action) ?? "");
-				if (leak) return { block: true, reason: `${REASON} Found in ${leak}` };
+				// A push after a leaking commit in the same command publishes it before the push diff could show it.
+				if (action.kind === "push" && warn) return { block: true, reason: `${REASON} ${warn}` };
+				if (!leak) continue;
+				if (action.kind === "push") return { block: true, reason: `${REASON} Found in ${leak}` };
+				warn ??= `${COMMIT_NOTICE} Found in ${leak}`;
 			}
+			if (warn) return { additionalContext: warn };
 		} catch (error) {
 			console.error("tailnet-leak-guard: error, failing open:", error);
 		}
