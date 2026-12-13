@@ -49,6 +49,7 @@ Who runs on what:
 | fan-out-research, code/repo questions; brief context gathering | `agent: scout` | no `model` (harness-pinned Haiku) |
 | fan-out-research, web/primary-source questions | `agent: task` | effort `fast` → `anthropic/claude-haiku-5-5:low`, spawn `effort: lo`; standard → no `model`, omit `effort`; thorough → no `model`, `hi` |
 | fully specified mechanical batch an owner chooses to hand off (optional, never required) | `agent: sonic` | no `model`, `lo` |
+| `skill-doctor` session grader | `agent: task` or a stateless completion | `anthropic/claude-sonnet-5-5:high`; `anthropic/claude-opus-5-5:high` when most of the graded session's own turns ran on Sonnet, so the grader is not the model under test |
 
 **Cost fallback.** Baseline spend is ~$1.1k a week (bots era, week 0 of
 the weekly `skill-doctor` yardstick). When the last weekly yardstick shows

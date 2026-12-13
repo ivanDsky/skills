@@ -25,7 +25,7 @@ chosen per flag - never one blob:
    constant `false` (per-build-type source set or a `BuildConfig` field) so R8
    strips the gated code; debug reads a local override, with a forced-on
    toggle in the dev settings screen. NEVER remote-enabled before its release PR.
-   Added by ticket 01, turned on and removed by the epic's release PR
+   Added by slice S1, turned on and removed by the feature's release PR
    (`ship-to-trunk` lifecycle).
 2. **Ops/rollout flag (Firebase Remote Config)** - for a FINISHED feature
    that must change AFTER install: kill switches, gradual rollouts, per-user
