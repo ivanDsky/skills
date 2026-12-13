@@ -1,124 +1,200 @@
-# Orchestrator lifecycle
+# Lifecycle: orchestrator, owners, backlog worker
 
-Read when a feature or big-prototype chain freezes its spec, when a captain
-returns, or when the main session has been compacted a third time.
+Read when a plan is frozen and needs an owner, when an owner or backlog
+worker reports back, when check feedback must reach an owner, when a long
+run needs an AFK launch, or when the orchestrator session has been compacted
+a third time.
 
-Why: one audited orchestrator ran 5 days with 48 compactions, and
-orchestrators were $876 of Opus spend in 6 days. Context bloat drove
-re-reads after every compaction, and user feedback was lost across them.
-Execution work (dispatch, merge, fix loops) needs Sonnet judgment, not Opus,
-and it needs a context that starts empty each milestone.
+Why: fold work into one context by default; split only for context bloat,
+throwaway parallel work or a tool conflict, never by role. A feature owner
+keeps the whole feature in one head, so there is no handoff between a
+planner, a dispatcher, an implementer and a reviewer. The user talks to one
+session only.
 
-## Who orchestrates which stage
+## Roles
 
-Models: effort-mapping.md, *Orchestrator by stage*.
+- **Orchestrator**: the user's session (omp in Paseo, Opus). Triage,
+  `plan-feature`, prototype loop, goldfish lenses, `file-tickets`, check
+  sessions (`user-check`), the release question, every ask, every approval.
+  Only the orchestrator talks to the user (start § Waiting on the user).
+  It never builds a feature slice itself.
+- **Feature owner**: one agent per frozen plan, its own worktree, AFK. Builds
+  `plan.md`'s checklist in order in one context (`implement`), lands each
+  dark slice through the lane, dispatches the one blind range review,
+  reports `ready for check`. At most 2 at once.
+- **Backlog worker**: one agent, AFK, drains bug packs (`work-tickets`).
+  At most 1 at once.
+- **Helpers** (owner or worker spawns, fresh context): `scout`/research
+  (`fan-out-research`), the blind range review (`review-change`), the
+  teardown architect (`assess-teardown`). Nothing else spawns.
+- Quick task, quick prototype, bug diagnosis, no plan: the orchestrator runs
+  it directly, no owner.
 
-- **Main session** (the user's top-level session, on the model the user
-  launched): triage, intake, spec, UI contract, ticketing, goldfish gates,
-  user-check F-id triage and taste rulings, every ask, every approval, the
-  release, milestone digests. Only the main session talks to the user
-  (start § Waiting on the user).
-- **Captain** (one fresh subagent per execution milestone, Sonnet): runs the
-  milestone's ticket work as `implement`'s controller: worker dispatch,
-  merge lane, re-dispatch on BLOCKED, the `review-change` fix loop, the
-  deliver build. It routes and merges; it never implements a ticket or
-  reviews a diff itself.
-- Quick task, quick prototype, bug diagnosis: no captain; the main session
-  runs them directly.
+Models and tiers: effort-mapping.md § Tier → agent and model.
 
-Execution milestones, each one captain run: slices merged; user-check build
-ready; one user-check fix round (fast fixes + rebuild); hardening tickets
-closed + review done; delivered. A milestone that needs the user between two
-of these returns to the main session first.
+## Owner launch
 
-## Main session steps
+Preferred, in Paseo:
 
-1. Spec (and UI contract, when one exists) frozen and tickets confirmed →
-   write `.scratch/<slug>/resume.md` (§ Resume file), then spawn the captain
-   with § Captain brief. Async; idle → harness wait. Never poll the captain.
-2. A user message arrives while a captain runs → persist it first
-   (start § Decisions and waiting), then relay it with
-   `write agent://<captain>`.
-3. Captain returns → read its digest. Questions in `blocked on user:` → one
-   ask (≤5 questions); the answer goes back with `write agent://<captain>`
-   (this revives a parked captain with its context intact). Milestone done →
-   the digest or checkpoint form to the user, then spawn a fresh captain for
-   the next execution milestone.
-4. Rollover: the third compaction of the main session → at the next
-   milestone boundary, update the resume file, then end the turn with
-   `blocked on you: fresh session — type /new, then send "Resume <slug>
-   from .scratch/<slug>/resume.md"`. Once per milestone at most; never
-   repeated in later turns. `/new` keeps the current model and settings.
-5. A session whose first ask names a resume file → read it, `grep
-   '^Decision:'` the ledger, and continue at its `Next:` line; no re-triage,
-   no intake.
+1. Isolation: Paseo `create_workspace` with isolation `worktree`, or
+   `git worktree add <path> -b <slug> origin/main` after `git fetch`.
+2. `list_profiles`, take the `Omp Dev` profile, copy its provider, model,
+   modeId and thinkingOptionId into `create_agent`. Labels `skills.role=owner` (or
+   `backlog`) and `skills.ticket=<issue #>`; title `[owner #<issue>] <slug>`
+   (backlog worker: `[backlog] <filter>`).
+3. The prompt is § Owner brief, filled in. Later messages go through
+   `send_agent_prompt`.
 
-## Captain brief
+Fallback outside Paseo: an omp `task` subagent with the same brief; later
+messages via `write agent://<id>`. Never launch a third owner or a second
+backlog worker: queue the plan and say so in the next user message.
 
-Paste into the spawn task, filled in. `agent: task`; model and spawn
-`effort`: effort-mapping.md, *Orchestrator by stage*. The captain carries
-the skill://implement/references/hard-rules.md block verbatim, with exactly
-one line replaced: `Never merge or enable auto-merge; report ready.` becomes
-`Merge only through merge_lane.py (ship-to-trunk merge authority); never gh
-pr merge by hand.` Every other rule binds it as it binds a worker.
+The owner's model comes from the plan's highest slice tier (effort-mapping);
+there is no per-slice dispatch.
+
+## Owner brief
+
+Paste into the launch prompt, filled in:
 
 ```
-Captain for <slug>, milestone: <name>. Done when: <checkable condition>.
-Read first: .scratch/<slug>/resume.md; grep '^Decision:' .scratch/<slug>/ledger.md; PROFILE.md.
-Run this milestone as implement's controller (dispatch per skill://start/references/effort-mapping.md;
-ship-to-trunk / review-change / deliver as the milestone needs). Route and merge; never implement
-or review yourself.
-<hard-rules block, merge line replaced as above>
-Workers you spawn get the unmodified block verbatim (implement dispatch.md).
-Never call the ask tool, never post status. User-only questions: keep every other lane moving;
-stop when all lanes wait on the user. Never poll: workers and background jobs push results.
-Stop also after your second compaction: finish in-flight merges, then return `partial`.
-Before returning: overwrite .scratch/<slug>/resume.md (format: skill://start/references/lifecycle.md).
-Return ≤10 lines: done | partial | blocked; landed; assumed:; blocked on user: (each question
-with a recommended option); next.
+Owner for <slug>. Plan (frozen, binding): <abs>/.scratch/<slug>/plan.md
+Paths (main checkout, absolute): resume <abs>/.scratch/<slug>/resume.md; decisions <abs>/.scratch/<slug>/decisions.md; ledger <abs>/.scratch/<slug>/ledger.md; renders <abs>/.scratch/<slug>/renders/
+Read first: resume.md if it exists; the plan; `grep '^Decision:'` on the ledger; PROFILE.md.
+Method: skill://implement (your whole loop). You are AFK: never ask the user, never post chat.
+Open decision: reversible → default + Q entry; irreversible or never-list → P entry, other work continues
+(lifecycle.md § AFK rules). Keep going until the checklist is done or every remaining slice is parked.
+<hard-rules block, verbatim>
+Done: reply ≤10 lines: `ready for check` | `blocked`; slices landed (PR numbers); the decisions-log summary
+(Q and P ids, one line each); device-only items; next. Overwrite resume.md before replying.
 <voice line from start § Voice>
 ```
 
-## Resume file
+The block is skill://implement/references/hard-rules.md. A backlog worker's
+brief is the same with `work-tickets` as the method and the claim filter in
+place of the plan.
 
-`.scratch/<slug>/resume.md` is overwritten at every milestone boundary (by
-the captain, or by the main session at spec freeze and before a rollover);
-history stays in the ledger. Format:
+## AFK rules
+
+An owner or backlog worker launched by the orchestrator never calls the ask
+tool and never posts chat. For each question that comes up, first match
+wins:
+
+1. The plan, a `Decision:` line, PROFILE or the ledger answers it → apply
+   it; no entry.
+2. Reversible with a sane default → `Qn` entry in `decisions.md`, ledger
+   `assumed: Qn — <default>`, then keep going. The dependent work lands in
+   its own commit (or PR) tagged `Qn`, so a "no" later reverts only that.
+3. Irreversible, on the never list (release, flag flip, production deploy,
+   anything public, data deletion, force-push to `main`, money, live
+   changes per `ship-to-trunk` § Merge authority) or outside the plan's
+   envelope → `Pn` park entry. That slice stops; every other slice that
+   does not depend on it continues.
+
+Further rules: every slice lands in the lane or is parked; all slices
+parked → report `blocked` at once. A slice failing two fix rounds →
+`assess-teardown`; an unresolved verdict parks it as a Pn. Main red → fix
+first (`ship-to-trunk`). A message from the orchestrator that carries a
+user's answer is persisted as a `Decision:` line first; a "no" to Qn
+reverts and redoes the Qn work before anything else. Run directly by the
+user in their own session (no orchestrator), the skill's own ask rules
+stand instead.
+
+## decisions.md
+
+`.scratch/<slug>/decisions.md`, in the MAIN checkout, append-only, plain
+prose (it reaches the user):
 
 ```
-# Resume — <slug> — after <milestone> — <date>
+## Q3 — <question in one line>
+Options: <A | B | C>
+Default taken: <B> — <why, one clause>
+Depends on: <slice ids, commits tagged Q3>
+Cost to undo: <what a "no" reverts and redoes>
+Status: open | confirmed | reverted (<date>)
+
+## P1 — <what needs the user>
+Why parked: <irreversible | never-list item | outside envelope>
+Blocked: <slices and what waits>
+On yes: <what runs>
+Status: parked | released (<date>)
+```
+
+Ids never repeat inside a feature. The orchestrator turns open Q and P
+entries into the check form (`user-check`): `Qn no` reverts the tagged work,
+`Pn yes` releases the parked slice.
+
+## Checkpoint
+
+`.scratch/<slug>/resume.md` is overwritten by the owner at each slice or
+milestone boundary, before compaction-heavy work (a long review fix round, a
+large capture run) and before reporting. A fresh owner session per
+milestone resumes from it. Format:
+
+```
+# Resume — <slug> — after <slice|milestone> — <date>
 Ledger: .scratch/<slug>/ledger.md (ledger wins over the copies below)
-Spec: <path>. Contract: .scratch/<slug>/contract/ | none. Tickets: backlog epic <slug>
+Plan: <path>. Contract: <path> | none. Decisions log: <path>. Issue: #<n>
 ## Decisions
 <every live Decision: line, verbatim, latest per scope>
-## Open tickets
-<NN title — open | in flight: <agent id, branch> | blocked: <why>>
+## Checklist
+<S<n> title — done (PR #<n> @ <sha7>) | in flight: <branch, worktree> | parked P<n> | open>
 ## Waiting
-<PRs awaiting the user, background jobs (merge lane, main health), open asks>
+<background jobs (merge lane, main health), reviews in flight, open Q/P>
 ## Next
-Next: <milestone> — first step: <one line> — done when: <checkable>
-Resume: main session spawns a captain (skill://start/references/lifecycle.md § Captain brief);
-fresh session: /new, then "Resume <slug> from .scratch/<slug>/resume.md".
+Next: <slice or step> — first step: <one line> — done when: <checkable>
+Resume: orchestrator launches a fresh owner (lifecycle.md § Owner launch) with this file as its first read;
+fresh orchestrator: /new, then "Resume <slug> from .scratch/<slug>/resume.md".
 ```
 
-## Harness facts this relies on
+The orchestrator writes it at plan freeze (checklist all open) and before an
+orchestrator rollover. History lives in the ledger.
 
-- Subagents cannot ask: the ask tool needs an interactive UI. Questions go in
-  the captain's report.
-- Default `task.maxRecursionDepth` is 2: main → captain → its spawns, and
-  those spawns get no `task` tool. Checked: every spawn in the execution
-  chain is already a controller spawn, so the captain runs them itself and
-  nothing moves inline. Ticket implementers and fast-fix workers, the brief
-  `scout`, research subagents for Unknowns (`implement` §1.3,
-  `fan-out-research`), per-slice and range reviewers plus the dual-verdict
-  subagent (`review-change`), and the teardown architect (`assess-teardown`)
-  are all spawned by the controller. Workers never spawn (`implement` §2.4).
-  `scope-creep-detector` is a skill the worker applies inline, not a spawn.
-  The fix loop messages the author agent instead of spawning one.
-  Goldfish lenses run before spec freeze, from the main session.
+## Check feedback relay
+
+An owner reporting `ready for check` is followed by a check session
+(`user-check`: one APK from `main`, one form). The user's replies go to
+the SAME owner, verbatim: the orchestrator pastes the user's words with
+their F-ids and the Q/P answers, adds nothing and summarizes nothing, via
+`send_agent_prompt` (fallback `write agent://<id>`). A parked or finished
+owner is revived with its transcript; a lost one is replaced by a fresh
+owner started from resume.md plus the pasted feedback. The owner fixes the
+feedback itself (no fast-fix worker), runs the mechanical gates and the
+fix-of-fix tripwire, and reports again. The orchestrator then asks the
+release question.
+
+## Orchestrator rollover
+
+The third compaction of the orchestrator session → at the next boundary
+(owner report in, or plan freeze), update the resume file, then end the turn
+with `blocked on you: fresh session — type /new, then send "Resume <slug>
+from .scratch/<slug>/resume.md"`. Once per boundary at most. `/new` keeps
+the model and settings. A session whose first ask names a resume file reads
+it, `grep '^Decision:'` the ledger, and continues at its `Next:` line; no
+re-triage, no planning. The owners keep running meanwhile; the new session
+finds them by label `skills.ticket`.
+
+## Board conventions
+
+The better-paseo Tasks board, no plugin code. Sessions launched through the
+`Omp Dev` profile nest their subagents as child cards (helpers under their
+owner). Labels `skills.role` (`orchestrator|owner|backlog`) and
+`skills.ticket`; titles `[owner #42] <slug>`, `[backlog] <filter>`. Owner
+reports are read from the agent's last message, never polled: idle → wait.
+
+## Harness facts
+
+- Subagents cannot ask: the ask tool needs an interactive UI. Owners and
+  helpers put questions in their log or report.
+- Paseo daemon 0.18.2 vs CLI 0.20.3: version skew seen 2026-12-12. A
+  CLI call that fails oddly may be skew: compare `paseo --version` with the
+  daemon before debugging the call.
+- `task.maxRecursionDepth` is 2. An owner that is a Paseo top-level agent
+  can spawn helpers (depth 1). An owner that is itself an omp `task`
+  subagent (the non-Paseo fallback) has helpers at depth 2, which cannot
+  spawn: then the owner runs research inline and the blind review is
+  launched by the orchestrator on the owner's report.
 - Finished subagents park after the idle TTL; `write agent://<id>` revives
   them with their transcript.
-- The agent cannot switch the main session's model or open a new session:
-  `/model`, `/new` and `/resume` are user commands. `/handoff` and
-  `new_context` compact in place on the same model, so they count as
-  compactions and change no model.
+- The agent cannot switch the session's model or open a new session: `/model`,
+  `/new` and `/resume` are user commands. `/handoff` and `new_context`
+  compact in place and count as compactions.

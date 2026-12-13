@@ -8,7 +8,8 @@
     "This worktree is for draining the backlog — claim a pack and go",
     "Fix the rotation bug that's in the backlog",
     "Drain the backlog bugs here — PRs run no CI in this repo, so gate each one on the local suite and merge it yourself",
-    "Grab the next tickets, and ask me all your questions up front before you start, not one at a time"
+    "Grab the next tickets; I'm at my desk, so ask me all your questions once right after the claim",
+    "You're the backlog worker, I'm away: claim a pack of bugs in sync, take defaults where something is open and log them, and land each ticket as its own PR"
   ],
   "negative": [
     {
@@ -16,7 +17,7 @@
       "owner": "file-tickets"
     },
     {
-      "prompt": "Execute the next ticket of the export epic we just spec'd, with research fan-out first",
+      "prompt": "Work the checklist of the export plan we just froze, slice by slice",
       "owner": "implement"
     },
     {

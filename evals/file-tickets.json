@@ -19,8 +19,8 @@
       "owner": "diagnose-bug"
     },
     {
-      "prompt": "Break the approved sync spec into tracer-bullet tickets",
-      "owner": "write-tickets"
+      "prompt": "Turn the approved sync spec into a plan with a slice checklist",
+      "owner": "plan-feature"
     },
     {
       "prompt": "Install the build I just made and let me try the new onboarding flow",

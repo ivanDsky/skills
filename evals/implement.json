@@ -1,12 +1,13 @@
 {
   "skill": "implement",
   "positive": [
-    "The tickets are written — start implementing, one subagent per ticket",
-    "Work the frontier: execute the ready tickets in tracer-bullet order",
-    "Resume implementation after that interruption — the ledger has our progress",
-    "Run implement on ticket 03 and keep the ledger current",
-    "Execute the ready UI tickets — they carry Contract: and Reference: lines, so build each screen to its reference PNGs without asking me about design",
-    "Dispatch the ready tickets to workers; last time they kept cancelling their builds because a build-slot prefix showed up in their gradlew calls"
+    "The plan is frozen — you own it now, work the checklist slice by slice",
+    "Work the plan.md checklist in order, landing each dark slice through the merge lane",
+    "Resume implementation after that interruption — resume.md and the ledger have our progress",
+    "Run implement on slice S3 and keep the ledger current",
+    "Build the UI slices of the plan — they carry a Contract and reference PNGs, so match each screen to its reference without asking me about design",
+    "You're the feature owner for the export plan; I'm going offline, so log any open decision with a default instead of asking me",
+    "Land the slices one by one; last time owners kept cancelling their builds because a build-slot prefix showed up in their gradlew calls"
   ],
   "negative": [
     {
@@ -18,8 +19,8 @@
       "owner": "review-change"
     },
     {
-      "prompt": "Break this spec into tickets, each with a DoD and evidence",
-      "owner": "write-tickets"
+      "prompt": "Break this feature into a plan with a checklist of slices, each with a DoD and evidence",
+      "owner": "plan-feature"
     },
     {
       "prompt": "Research whether SQLite or DuckDB fits before any coding starts",

@@ -2,7 +2,7 @@
 
 Read when writing `.scratch/<slug>/overnight/brief.md` (`overnight` § 1
 step 6). The brief is the only thing the night knows about the user. Every
-worker brief and every captain brief carries its path, plus the `Decision:`
+owner brief carries its absolute path, plus the `Decision:`
 lines its work touches, verbatim. Plain prose; facts and rules, no
 rationale beyond one clause. ≤ ~120 lines; overflow goes to linked files.
 
@@ -10,7 +10,7 @@ rationale beyond one clause. ≤ ~120 lines; overflow goes to linked files.
 # Night brief: <slug>
 
 Go: <date time>, by the user's explicit yes. Morning check: <date time>.
-Executor: this session (captains) | bot team <name>, lead <bot>.
+Executor: AFK owners launched by this session (lifecycle.md § Owner launch).
 
 ## Outcome
 <one sentence: what the user holds in the morning>

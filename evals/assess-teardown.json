@@ -12,7 +12,7 @@
       "owner": "review-change"
     },
     {
-      "prompt": "Fix the failing CSV export module — try a different approach this time",
+      "prompt": "Fix the failing CSV export slice — try a different approach this time",
       "owner": "implement"
     },
     {
