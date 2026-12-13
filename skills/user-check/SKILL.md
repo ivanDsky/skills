@@ -108,7 +108,7 @@ answer is silence — ask again, never continue on it.
   summarize or merge; the owner holds the context and the words are the
   evidence. An overturned `Qn` goes the same way: the owner reverts its Qn-tagged
   commit(s) and takes the user's answer; a `Pn` answer unparks that work.
-- Layout, spacing or motion points are not fast fixes yet: prototype or
+- Layout, spacing or motion points are not code fixes yet: prototype or
   dev-settings playground round first, values confirmed there, then applied
   (visual-gate.md § Feedback rounds).
 - The owner fixes with the smallest change that does what the user asked, tests

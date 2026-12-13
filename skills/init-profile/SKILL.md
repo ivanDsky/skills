@@ -52,7 +52,7 @@ session override > project config > global layer > skill body > skill defaults.
 
 ## 3. Ask ONE batch (intake style)
 
-One ask-tool call carries the whole batch (`run-intake` step 4: one entry per
+One ask-tool call carries the whole batch (`plan-feature` § 2: one entry per
 question, recommendation first and marked; plain-text numbered questions
 with arrow lines only when the harness has no ask tool). Lookups are never
 questions: ask only what the repo and the global layer do not already

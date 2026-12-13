@@ -16,27 +16,30 @@ defaults to yes (effort-mapping.md § Rules).
 
 PROFILE.md `## Delivery` `changes:` decides:
 
-- `pr` → the plan lists `open-pr` after deliver and the run branch is cut
-  before the first commit (several tickets or > ~20 files → a `gh stack`,
-  one layer per ticket).
+- `pr` → `deliver` opens the run's PR and the run branch is cut before the
+  first commit (several slices or > ~20 files → a `gh stack`, one layer per
+  slice: `deliver`/references/stacks.md).
 - `trunk` → the plan lists `ship-to-trunk`: no run branch, one worktree +
-  slice PR per ticket off fresh `origin/main`, ticket 01 adds the release
-  flag, the release PR (flags on and removed) is the release (stacks only by its exception).
+  slice PR per checklist slice off fresh `origin/main`, slice S1 adds the
+  release flag, the release PR (flags on and removed) is the release (stacks
+  only by its exception).
 - `main` → commits land on the default branch.
 - `ask` (typed by the user at setup, or an old PROFILE without the answer)
   → one question ("trunk (small PRs into main), one PR, or straight to
   main?") answered for this run only.
 
 The style is the user's per-project decision from `init-profile` question 9;
-start never switches it on its own. Asked before `implement` starts, because
+start never switches it on its own. Asked before the owner launches, because
 the branch must exist before the first commit.
 
 Trunk needs a required PR check (a workflow on `pull_request` that main's
 protection requires): missing → the plan's first ticket is the check setup
 and slices wait for it plus the user's branch protection (`ship-to-trunk`);
-local gates substitute only when PROFILE says `pr-check: none` (CI on main
-only; merge gate = local suite on the rebased branch). No `merge dark slices
-on green` consent line → say once that every PR waits for the user.
+local gates substitute only when PROFILE says `pr-check: none` (merge gate =
+local suite on the rebased branch; main's post-merge check runs on GitHub, or
+on the Mac with `main-check: local`). No `merge dark slices on green`
+consent line → say once that every slice PR waits for the user, so the owner
+parks each merge as a `P` entry and keeps building.
 
 ## UI tier
 

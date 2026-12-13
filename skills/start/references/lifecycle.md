@@ -49,8 +49,9 @@ Fallback outside Paseo: an omp `task` subagent with the same brief; later
 messages via `write agent://<id>`. Never launch a third owner or a second
 backlog worker: queue the plan and say so in the next user message.
 
-The owner's model comes from the plan's highest slice tier (effort-mapping);
-there is no per-slice dispatch.
+The owner runs on Opus thinking high; under the cost fallback its model
+comes from the plan's highest slice tier (effort-mapping.md § Tier → agent
+and model). There is no per-slice dispatch.
 
 ## Owner brief
 
@@ -123,7 +124,7 @@ Ids never repeat inside a feature. The orchestrator turns open Q and P
 entries into the check form (`user-check`): `Qn no` reverts the tagged work,
 `Pn yes` releases the parked slice.
 
-## Checkpoint
+## Resume file
 
 `.scratch/<slug>/resume.md` is overwritten by the owner at each slice or
 milestone boundary, before compaction-heavy work (a long review fix round, a

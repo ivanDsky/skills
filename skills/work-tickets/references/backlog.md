@@ -115,5 +115,4 @@ Reference tickets by id plus title in chat and ledgers, never by bare id.
 
 A run that started before this contract keeps its `.scratch/<slug>/tickets/`
 files until each ticket closes; finish it the old way. New tickets never go
-there, including hardening tickets for such a run: they are published to the
-backlog with `--epic <slug>`.
+there: they are published to the backlog with `--epic <slug>`.

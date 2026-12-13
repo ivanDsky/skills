@@ -1,17 +1,18 @@
 ---
 name: start
 description: >-
-  Triage an ask (quick task / prototype / feature / unmapped codebase) and print
-  the run plan — stages x effort level x HITL/AFK gates — then fire the matching
-  chain. Use when the user says /start or /build, when work starts in a project
-  that has PROFILE.md, or when an ask needs classifying and routing to the right
-  flow.
+  Triage an ask (quick task / prototype / feature / bug / unmapped codebase)
+  and print the run plan — stages x effort level x HITL/AFK gates — then fire
+  the matching chain: this session plans with the user, a feature owner
+  builds AFK. Use when the user says /start or /build, when work starts in a
+  project that has PROFILE.md, or when an ask needs classifying and routing
+  to the right flow.
 interaction: mixed
 requires: []
 ---
 
-> **TL;DR** Triages an ask — quick task, prototype, feature, unmapped codebase — prints the run plan, and fires the matching chain; use on /start.
-> **Related**: skill://init-profile (prerequisite setup), skill://run-intake (first stage), skill://map-codebase (unmapped triage), skill://goldfish-review (blind lenses at spec and tickets), skill://user-check (hands-on check before review), skill://structure-checks (Konsist/detekt or ESLint/dependency-cruiser structure evidence), skill://open-pr (PR landing when delivery = pr), skill://prototype (quick one-page prototypes), skill://ship-to-trunk (delivery = trunk: one small PR per ticket, merge dark, release PR releases), skill://caveman (external: terse voice for chat, briefs, reports, ledgers)
+> **TL;DR** Triages an ask — quick task, prototype, feature, bug, unmapped codebase — prints the run plan, and fires the matching chain: this session orchestrates and asks, feature owners build AFK; use on /start.
+> **Related**: skill://init-profile (prerequisite setup), skill://plan-feature (feature planning: one question batch, one approval), skill://map-codebase (unmapped triage), skill://goldfish-review (blind lenses during planning), skill://implement (the feature owner's build loop), skill://review-change (one blind range review), skill://user-check (the check session), skill://deliver (build, deploy, PR), skill://ship-to-trunk (delivery = trunk: dark slices, merge authority, release PR), skill://structure-checks (Konsist/detekt or ESLint/dependency-cruiser structure evidence), skill://prototype (quick one-page prototypes and the prototype loop), skill://paseo (owner launch tools), skill://caveman (external: terse voice for chat, briefs, reports, ledgers)
 
 # Start
 
@@ -20,44 +21,84 @@ One run = one classification; the chain skills own everything after the plan.
 Setup is part of this run: an unset project gets configured here, inside the
 first `/start` — never via a separate command the user had to remember.
 
+## Topology
+
+The user talks to one session: this one, the **orchestrator** (omp in Paseo,
+launched through the "Omp Dev" profile, Opus). It triages, plans with the
+user (`plan-feature`, the prototype loop, goldfish lenses), files feedback
+(`file-tickets`), runs check sessions (`user-check`) and asks the release
+question. It never builds a feature itself.
+
+Each frozen plan goes to one **feature owner**: an AFK agent in its own
+worktree that builds the plan's checklist in order in one context, lands its
+own dark slices through the lane, runs the one blind range review and reports
+`ready for check`. At most **2 owners and 1 backlog worker** (`work-tickets`
+packs) run at once. Owners and workers never ask the user: an open decision
+takes a default into `.scratch/<slug>/decisions.md` and comes back in the
+check session; check feedback goes back to the same owner word for word.
+Inside a feature, subagents run only for scout/research, the blind range
+review and the teardown architect; parallelism runs across features, not
+inside one. Launch, brief, AFK rules, decisions log, resume file, feedback
+relay, board labels: [Lifecycle](references/lifecycle.md).
+
+## Policy homes
+
+Every cross-cutting policy lives in one file; every other skill links to it
+in one line and never restates it.
+
+| Policy | Home |
+|---|---|
+| Voice | this file § Voice |
+| Asks, digests, consent ledger | this file § Waiting on the user |
+| AFK defaults, decisions log, owner launch, board labels | [Lifecycle](references/lifecycle.md) |
+| Model routing, effort, review tiers | [Effort mapping](references/effort-mapping.md) |
+| Merge authority (what an agent merges, what the user approves) | `ship-to-trunk` § Merge authority |
+| Emulator-minimal, evidence ladder, fix-of-fix tripwire | `diagnose-bug` |
+| Test policy: what to test, data-shape table tests, flake quarantine, no tracked goldens | `tdd` |
+| Render matrix (review captures) | `review-change`/references/render-matrix.md |
+| Build identity (versionCode, versionName, APK name) | `deliver` |
+| Evidence (DoD + Evidence per slice) | `plan-feature` |
+| Hard rules for every agent | `implement`/references/hard-rules.md |
+
 ## Voice (every chain skill)
 
 Text that only the user reads in chat, or only agents read, uses the
 caveman voice (`skill://caveman`, installed from JuliusBrussee/caveman):
-chat replies and status lines, controller briefs and dispatch prompts,
-worker/scout/reviewer/challenger reports, the ledger, findings files
-(`review.md`, `regate.md`, research findings). Not installed → the floor:
-answer first; no greeting, hedging, recap or closer; fragments fine, but
-every not/never/no/only stays; code, paths, numbers and errors verbatim;
-≤20 words per sentence. Every dispatch prompt carries one voice line —
+chat replies and status lines, owner briefs and helper prompts, owner,
+worker, scout and reviewer reports, the ledger, findings files (`review.md`,
+`decisions.md`, research findings). Not installed → the floor: answer
+first; no greeting, hedging, recap or closer; fragments fine, but every
+not/never/no/only stays; code, paths, numbers and errors verbatim; ≤20
+words per sentence. Every brief and spawn prompt carries one voice line —
 "think in short notes: fact, decision, next step; report and reply in
-caveman voice; values, paths, errors verbatim; never ask the user —
-questions go in the report as NEEDS_CONTEXT" — because subagents do not
-inherit the session's mode and only the orchestrator talks to the user.
-Plain full sentences instead: questions to the user (ask tool), security or
-irreversible-action warnings, and anything persisted for humans — code,
-comments, commits, PR bodies, specs, tickets, check docs, `REPORT.md`.
-The thinking half is best effort; the real thinking budget is the spawn
-`effort` (references/effort-mapping.md).
+caveman voice; values, paths, errors verbatim; never ask the user — log
+the question in decisions.md (lifecycle.md § AFK rules) or report it" —
+because agents do not inherit the session's mode and only the orchestrator
+talks to the user. Plain full sentences instead: questions to the user (ask
+tool), security or irreversible-action warnings, and anything persisted for
+humans — code, comments, commits, PR bodies, plans, tickets, check docs,
+`REPORT.md`. The thinking half is best effort; the real thinking budget is
+the spawn `effort` (references/effort-mapping.md).
 
 ## Waiting on the user (every chain skill)
 
 This rule binds the orchestrator — the top-level agent in the user's
-session. Subagents and workers never talk to the user: they never call the
-ask tool, and they report BLOCKED or NEEDS_CONTEXT to the orchestrator,
-which asks the user when only the user can answer.
+session. Owners, workers and helpers never talk to the user: they never call
+the ask tool; owners and workers log open decisions (lifecycle.md § AFK
+rules), helpers report BLOCKED or NEEDS_CONTEXT to whoever spawned them.
 
 The user gets a notification only when the orchestrator calls the harness's
 ask tool (`ask`, `AskUserQuestion` or equivalent); a chat message that ends
 the turn reaches nobody. So every point where the run needs the user ends in
 one ask-tool call, never in chat text: a question or decision; an approval
 (a PR only the user may merge, a destructive or public action, a downgrade
-of review rigor); a checkpoint (spec digest, ticket list); a hands-on step
-(`user-check`'s try-it message, recording the phone, a console log); a
-worker's BLOCKED or NEEDS_CONTEXT only the user can clear.
+of review rigor); the plan approval; a hands-on step (`user-check`'s check
+form, recording the phone, a console log); a parked `P` entry only the user
+can clear.
 
 - The context goes inside the form (digest, verify steps, PR link, options);
-  the chat reply holds no second copy.
+  the chat reply holds no second copy. Forms render text, lists and tables
+  only; a diagram goes in a served page linked from the form.
 - Visual context (a prototype, design options, drawings, screenshots, a
   review page) reaches the user only as a served, checked URL — they are on
   a tablet or phone (`prototype` § 3 Serve, before the ask).
@@ -80,15 +121,15 @@ worker's BLOCKED or NEEDS_CONTEXT only the user can clear.
   an omitted or unchecked answer means not approved, so the run keeps
   waiting or asks again once — it never acts on silence — and every lane
   that does not depend on the answer keeps moving.
-- Progress reaches the user once per milestone — spec frozen, slices
-  merged, user-check build ready, review done, shipped — as one digest of
-  ≤10 lines: what landed, `assumed:` lines since the last digest, what is
-  next. A milestone that needs an answer puts the digest in its checkpoint
-  form instead. No chat per merge, ticket or verdict: between milestones the
-  ledger and `fleet-status` hold the state, and a turn that ends with
-  nothing new for the user is the status line alone.
+- Progress reaches the user once per milestone — plan frozen and owner
+  launched, ready for check, shipped — as one digest of ≤10 lines: what
+  landed, `assumed:` lines and decisions-log entries since the last digest,
+  what is next. A milestone that needs an answer puts the digest in its form
+  instead. No chat per merge, slice or verdict: between milestones the
+  ledger, `decisions.md` and the Paseo board hold the state, and a turn that
+  ends with nothing new for the user is the status line alone.
 - Harness without an ask tool → one plain message whose last line is the
-  question (`run-intake` step 4 fallback).
+  question (`plan-feature` fallback).
 - Every chat message that ends a turn closes with one line:
   `blocked on you: <what>` or `not blocked: <next step>`.
 - User rules and corrections → § Decisions and waiting.
@@ -109,20 +150,13 @@ three times), so user statements persist the same turn, before acting:
   empty space below content`). UI briefs and visual reviewers get the whole
   `## Taste rules` section pasted.
 - After every compaction or resume, `grep '^Decision:'
-  .scratch/<slug>/ledger.md` first; each spawn brief carries the
-  `Decision:` lines whose scope its ticket touches, verbatim.
-- Never poll workers, CI or PRs (`gh run watch`, `sleep` loops, status
-  reads): workers report when done and the `merge_lane.py wait` and
+  .scratch/<slug>/ledger.md` first; an owner brief carries every
+  `Decision:` line of its feature verbatim, and a `Decision:` made while the
+  owner runs reaches it through the feedback relay (lifecycle.md).
+- Never poll owners, CI or PRs (`gh run watch`, `sleep` loops, status
+  reads): owners report when done and the `merge_lane.py wait` and
   `main_health.py watch` background jobs push their result lines. Idle →
   harness wait.
-
-## Orchestrator lifecycle
-
-This session keeps intake, spec, contract, taste and every ask. Once spec
-and contract freeze, each execution milestone runs in one fresh Sonnet
-captain subagent fed `.scratch/<slug>/resume.md`; this session waits for its
-digest. Third compaction → one `blocked on you:` rollover at the next
-milestone. Brief, file format, models: [Lifecycle](references/lifecycle.md).
 
 ## Read first
 
@@ -134,58 +168,70 @@ milestone. Brief, file format, models: [Lifecycle](references/lifecycle.md).
    file is normal; defaults hold.
 3. Backlog: PROFILE `## Tracker`, then `backlog.py list --frontier` and the
    tickets claimed by this worktree (`work-tickets`/references/backlog.md).
-4. A missing PROFILE.md section → ask once, write the answer back, move on.
+4. Running owners and workers: the Paseo board (`skills.role` labels) and
+   `.scratch/*/resume.md`.
+5. A missing PROFILE.md section → ask once, write the answer back, move on.
 
 ## Triage — first match wins, in this order
 
 **Overnight wrapper** — the user hands a big chunk off for an unattended
 session ("overnight", "while I sleep", "check it in the morning") →
 `overnight` wraps whatever class the list below picks: its grill replaces
-the intake batch, its night brief replaces every HITL gate, and its morning
-check is `user-check` step 3.
+the question batch, its night brief replaces the plan approval, owners run
+in their normal AFK mode, and its morning check is a `user-check` session.
 
 0. **Backlog session** — the ask is feedback, bugs or ideas to file for
    later, or a request to check what merged → `file-tickets`. The ask is
    to pick up backlog work ("pick up tickets in leaderboard", "take #42")
-   → `work-tickets`. Nothing else fires.
+   → `work-tickets`, in this session, or launched as the AFK backlog worker
+   when the user hands it off (lifecycle.md § Owner launch). Nothing else
+   fires.
 1. **Quick task** — ALL true: ≤3 files touched, no new public interface, no
-   irreversible op, no deploy → code only (ponytail; no tests, no checks) →
-   `user-check` (build or demo, one message, wait) → on OK, its re-gate
-   inline and `review-change` at the fast tier (tests for the change, the
-   affected tests once, design check) → land.
-   No spec, no tickets; the reply ends with `skipped:` and `residual risk:`
-   lines.
+   irreversible op, no deploy → this session codes it (ponytail) →
+   `user-check` (build or demo, one form) → on OK `review-change` at the
+   fast tier (mechanical gates, the affected tests once) → land. No plan, no
+   owner; the reply ends with `skipped:` and `residual risk:` lines.
 1b. **Bug report or one-shot fix** — broken behavior (crash, glitch, wrong
    result), or one contained change with no design question → one backlog
-   ticket landed by a worker, never the feature chain. Bug: `diagnose-bug`
-   gathers evidence first, and its diagnosis becomes the ticket's brief
-   (filed as in `file-tickets` § 2). Then `work-tickets --ids <id>` lands
-   it here as one PR. "File it" or "later" → stop after filing; any
-   worktree's `work-tickets` picks it up.
+   ticket, never the feature chain. Bug: `diagnose-bug` gathers evidence
+   first, and its diagnosis becomes the ticket's brief (filed as in
+   `file-tickets` § 2). Then `work-tickets --ids <id>` lands it here as one
+   PR. "File it" or "later" → stop after filing; the backlog worker picks
+   it up.
 2. **Unmapped codebase** — chain work ahead + no orientation artifacts →
    run `map-codebase`, fill PROFILE.md care-axes from the map, re-triage.
 3. **Prototype** — user flag ("prototype", "quick sketch", "just a demo",
    "show me options") or the ask is really a question ("would X work?").
    Two sizes:
    - **Quick** (default) — one question answerable on a page, nothing real
-     touched → `prototype` directly: one throwaway page per task, no
-     intake, spec or tickets.
+     touched → `prototype` directly: one throwaway page per task, no plan,
+     no owner.
    - **Big** — needs real app code or persisted data, spans modules, or is
-     meant to ship → full chain + prototype flag: reduced gates, DoD =
-     question answered or demoable, the last ticket carries
+     meant to ship → feature chain + prototype flag: fast-tier gates, DoD =
+     question answered or demoable, the last slice carries
      `deploy: main | standalone | none`.
    Close call → quick; its answer decides whether the big one is worth it.
-4. **Feature** — default → full chain: intake → spec → prototype loop (when
-   the redesign check fires: `prototype` § 5) → tickets → implement
-   (TDD at the seams) → `user-check` on the whole epic (feedback rounds are
-   fast fixes) → on OK, re-gate into hardening tickets → implement →
-   `review-change` (affected tests once) → deliver → land. The user reviews code
-   last, in the PR. Delivery `trunk` differs: slices merge dark (fast review
-   each) as tickets close, `user-check` runs on a debug build from `main`
-   with the release flag forced on, and the one release PR (flags on and
-   removed, version bump) opens unmerged and waits for the user's explicit Yes to
-   "Release <X.Y.Z>?", asked apart from the check, plus thorough review
-   (`ship-to-trunk`).
+4. **Feature** — default → the feature chain:
+   1. `plan-feature` (this session): prior art, one question batch, the
+      prototype loop when the redesign check fires, goldfish lenses, then
+      ONE approval of the digest, assumptions and checklist → frozen
+      `.scratch/<slug>/plan.md` + one tracker issue.
+   2. Owner handoff (lifecycle.md § Owner launch): one AFK owner per plan,
+      its own worktree.
+   3. `implement` (owner): the checklist in order in one context, TDD,
+      render matrix captures for UI, each dark slice landed through the
+      lane (`ship-to-trunk`).
+   4. `review-change` (owner): mechanical gates, then one blind range
+      review at the run's review tier; findings fixed → `ready for check`
+      with the decisions log.
+   5. `user-check` (this session): one build from `main`, one form — verify
+      steps, the plan's device-only list, the decisions log to confirm or
+      overturn. Feedback goes verbatim to the same owner, who fixes and
+      reports again.
+   6. `deliver` (owner): build identity, deploy targets, the release PR
+      (trunk) or the run's PR (`pr`), opened unmerged.
+   7. This session asks "Release <X.Y.Z>?" (trunk) or for the PR merge, apart
+      from the check. The user reviews code last, in the PR.
 
 **Redesign check** — for classes 1, 1b and 4: does the work change what the
 user sees (a new or redesigned screen, flow or motion) with no approved
@@ -193,24 +239,24 @@ prototype or contract fixing the look? Bugs count: a root cause in the
 layout or flow itself, or a fix that cannot land without moving or adding
 UI, is a redesign even when the user only reported the symptom. Yes → say
 so in one line and ask "Prototype first? ➡️ yes"; on yes the prototype loop
-(`prototype` § 5) runs before tickets or any fix code, and the frozen
-contract feeds the ticket. No visible design change → no question, no
+(`prototype` § 5) runs before the plan approval or any fix code, and the
+frozen contract feeds the plan. No visible design change → no question, no
 prototype. Small UI fixes (spacing, copy, colour) never count.
 
-Tickets still claimed by this worktree → the run plan lists them and offers
-resume (feature epic → `implement`, otherwise `work-tickets`); the new ask is
-still classified normally either way.
+Plans with a running owner, or tickets still claimed by this worktree → the
+run plan lists them and offers resume (owner: relaunch from its
+`resume.md`; otherwise `work-tickets`); the new ask is still classified
+normally either way.
 
 ## Effort level
 
-Per task, not per run: triage sets the *run default*; each task or ticket
-gets its own level from its shape — `thorough` only for architecture,
+Per slice, not per run: triage sets the *run default*; `plan-feature` gives
+each slice its own level from its shape — `thorough` only for architecture,
 planning and other big-view work, `standard` for ordinary features, `fast`
 for contained fixes. Precedence: session override (`/start
 fast|standard|thorough`) > `docs/agents/AGENTS.md` > PROFILE.md; default
 `standard`. A prototype caps gates at the fast tier at any effort. Knobs,
-gates, stage behavior and per-ticket rules: [Effort
-mapping](references/effort-mapping.md).
+review tiers and models: [Effort mapping](references/effort-mapping.md).
 
 ## Run plan, then fire
 
@@ -222,11 +268,11 @@ and question wording: [Run plan](references/run-plan.md)):
 - Review-site publish (PROFILE `Review site publish:`): `always` → plan
   lists `review-site` after deliver; `off` → skip; `ask` (default) → one
   yes/no for this run.
-- Delivery (PROFILE `## Delivery` `changes:`): `pr` → `open-pr` after
-  deliver, run branch cut before the first commit; `trunk` →
-  `ship-to-trunk`, which needs a required PR check or `pr-check: none`;
-  `main` → default branch; `ask` → one question for this run, before
-  `implement`. Start never switches the style on its own.
+- Delivery (PROFILE `## Delivery` `changes:`): `trunk` → `ship-to-trunk`
+  (needs a required PR check or `pr-check: none`); `pr` → `deliver` opens
+  one PR or a `gh stack`, run branch cut before the first commit; `main` →
+  default branch; `ask` → one question for this run, before the owner
+  launches. Start never switches the style on its own.
 - UI tier: the ask builds or changes a reusable composable → ledger
   `Ruling: ui-tier <module> = library|app — <why>`; ambiguous → one
   question.
@@ -237,56 +283,50 @@ PROFILE.md `debug: on`, or "debug on" said this session → every chain skill
 appends one ≤4-line entry to `.scratch/run-log.md`; format and `depth`
 rules: [Run plan](references/run-plan.md) § Debug run log. Off = no log.
 
-## Hats — pick one per session, per subagent
+## Hats — one per agent, per work product
 
-Before dispatching anything, name the hat: **implementer** (writes to the
-ticket, optimistic), **reviewer** (grades a diff it didn't write),
-**designer** (decides what the thing should be, before code),
-**diagnostician** (finds cause, fixes nothing yet), **challenger** (a
-`goldfish-review` lens: fresh context, one angle, finds what is wrong with a
-concept or design, fixes and decides nothing). `implement` dispatches
-implementers by ticket `tier:`, `review-change` reviewers (agent and model:
-references/effort-mapping.md, *Tier → agent and model*), `goldfish-review`
-challengers; `diagnose-bug` stays diagnostician until the fix is a ticket.
-One agent never wears two hats on the same work product — the implementer
-"reviewing" its own diff is the audited source of "all done" → full-rework
-incidents. Switching hats closes the current one first (commit, stop, or
-hand off).
+**Designer** (the orchestrator in `plan-feature`: decides what the thing
+should be, before code), **implementer** (the owner building its checklist,
+optimistic), **reviewer** (the blind range review: grades a range it didn't
+write, no chat history), **diagnostician** (`diagnose-bug`: finds cause,
+fixes nothing yet), **challenger** (a `goldfish-review` lens: fresh context,
+one angle, finds what is wrong with a concept or design, fixes and decides
+nothing). The owner never grades its own range: that is the audited source
+of "all done" → full-rework incidents, which is why the range review runs in
+a fresh context. Agents and models per hat: references/effort-mapping.md,
+*Tier → agent and model*.
 
 ## Stage → skill dispatch
 
 | Stage | Skill | Fires when |
 |---|---|---|
-| intake | `run-intake` | feature, prototype |
+| plan | `plan-feature` | feature, big prototype: one question batch, prototype loop when the redesign check fires, goldfish lenses, one approval, frozen `plan.md`, one tracker issue |
 | orientation | `map-codebase` | unmapped codebase + chain work |
-| spec | `draft-spec` | feature, prototype |
-| spec/tickets | `goldfish-review` | stage A after the spec checkpoint confirms scope (orchestrator picks 0–2 lenses by risk); stage B at `write-tickets`' design-review question (user picks none / up to 3 / all); stage P inside the prototype loop after a not-OK user round |
-| tickets | `write-tickets` | feature, prototype (ticket sets are parallel-first: minimal file overlap; device checks get one aggregate ticket, or none); publishes to the shared backlog with `--epic` |
+| plan | `goldfish-review` | stage A after the user confirms scope (0–2 lenses by risk); stage B before the approval when architecture-heavy; stage P inside the prototype loop after a not-OK user round |
+| plan | `micro-architecture` | designing a feature's file split: small files, OCP extension points; parallelism allowed, not required |
+| owner | `implement` | a frozen plan handed to an owner (lifecycle.md § Owner launch); check-round feedback relayed to the same owner |
+| research | `fan-out-research` | a plan or slice declares an Unknown (owner helper) |
 | backlog | `file-tickets` | triage 0: feedback, bugs or ideas to file; the batched hands-on check of `needs-check` tickets; triage 1b filing |
-| backlog | `work-tickets` | triage 0: pick up backlog tickets by area, type, epic or ids; triage 1b: land the one filed ticket |
-| research | `fan-out-research` | ticket/spec declares an Unknown |
-| implement | `implement` | ready frontier ticket; `user-check` fast fixes; re-gate hardening tickets |
-| user check | `user-check` | implement done (feature tickets) or quick-task code written — the user tries the whole change before any review (trunk: after the last slice merged dark, before the release PR); on OK it re-gates the run into hardening tickets |
-| review | `review-change` | hardening tickets closed after `user-check` OK (quick task: right after OK) |
-| deliver | `deliver` | review passes and `suite: green @ HEAD (affected\|full)` is ledgered |
-| land | `open-pr` | run's delivery decision = pr (PROFILE `## Delivery` `changes:` or session answer), fired by `deliver`; = trunk → once per slice PR and for the release PR (`ship-to-trunk`) |
-| land | `ship-to-trunk` | delivery = trunk: slice size, fresh-base worktree per ticket, merge authority, live changes, flag lifecycle through the release PR |
+| backlog | `work-tickets` | triage 0: pick up backlog tickets by area, type, epic or ids (here, or as the AFK backlog worker); triage 1b: land the one filed ticket |
+| review | `review-change` | the owner's last slice merged: mechanical gates + one blind range review before `ready for check`; quick task after the user's OK |
+| user check | `user-check` | an owner reports `ready for check`, or quick-task code is written: one build from `main`, one form with the decisions log; feedback relayed verbatim |
+| deliver | `deliver` | the check is OK and `suite: green @ HEAD (affected\|full)` is ledgered: build identity, deploy targets, PR body, stacks, release PR |
+| land | `ship-to-trunk` | delivery = trunk: slice size, fresh-base worktree per slice, the lane, merge authority, live changes, flag lifecycle through the release PR |
 | support | `android-env` | first Android command of a session fails, or before the first build/device action (bootstrap checklist) |
 | support | `web-env` | first web/Node command of a session fails, or before the first dev-server/build action (bootstrap checklist) |
 | support | `svelte-kit3` | writing or editing `.svelte`, `.svelte.ts`, `+page`/`+layout`/`+server` files, vite config or `package.json` imports in a SvelteKit 3 project |
 | support | `deploy-cloudflare` | `wrangler.jsonc`, D1, rate limits, Turnstile, Worker secrets or any Cloudflare deploy; a public deploy needs the owner's explicit go in the session |
 | support | `adopt-tool` | a new tool/capability is being adopted into the workflow |
-| spec/tickets | `micro-architecture` | designing a feature's file split before tickets — parallel-safe decomposition, OCP extension points |
-| spec/review | `senior-ux` | UI/UX design or review work — evaluation framework, A/B-on-hardware, tokens-with-floors method |
+| plan/review | `senior-ux` | UI/UX design or review work — evaluation framework, A/B-on-hardware, tokens-with-floors method |
 | always-on | `senior-dev` | every coding session — judgment defaults alongside the stage skills |
-| implement/review | `structure-checks` | Kotlin, Android or web ticket adds or moves files, or the diff touches Kotlin or web sources — the PROFILE `structure:` command is Evidence and a fast-tier review check |
+| implement/review | `structure-checks` | Kotlin, Android or web slice adds or moves files, or the diff touches Kotlin or web sources — the PROFILE `structure:` command is Evidence and a mechanical review gate |
 | report | `review-site` | run's publish decision = yes (PROFILE `Review site publish:` or session answer) |
-| support | `graduate-prototype` | prototype promoted to feature work |
+| support | `graduate-prototype` | prototype promoted to feature work: re-enters at `plan-feature`'s checklist and the owner handoff |
 | prototype | `prototype` | quick prototype (one page per question; big ports via `graduate-prototype`); prototype loop when the redesign check fires (§ 5) |
-| support | `assess-teardown` | teardown gate: 2 failed fix rounds or reviewer discretion |
-| support | `diagnose-bug` | bug report (triage 1b) or a `bug` ticket in `work-tickets`: evidence ladder, user-time-last |
-| support | `skill-doctor` | the user asks for a session or workflow audit, or to re-measure after skill changes; never fired by the chain itself |
-| support | `overnight` | the user hands a big chunk to agents or a bot team for one unattended session: evening grill → night brief → night run without blocking asks → one morning check |
+| support | `assess-teardown` | teardown gate: 2 failed fix rounds or reviewer discretion (owner helper) |
+| support | `diagnose-bug` | bug report (triage 1b) or a `bug` ticket in `work-tickets`: evidence ladder, user-time-last, fix-of-fix tripwire |
+| support | `skill-doctor` | the user asks for a session or workflow audit, or to re-measure after skill changes; the weekly schedule; never fired by the chain itself |
+| support | `overnight` | the user hands a big chunk off for one unattended session: evening grill → night brief → owners AFK → one morning check |
 
 `map-codebase`, `fan-out-research`, `graduate-prototype`, `assess-teardown`
 are the chain contract and land separately — when one fires and the skill is
@@ -300,8 +340,9 @@ asked): "let me try it first" / hands-on check → `user-check`; Compose UI →
 screenshots/tests → `tdd` (`tdd`/references/android-testing.md; web testing
 ladder, React-first, browser as the emulator of web:
 `tdd`/references/web-testing.md); Android tooling (renders, analysis, docs,
-emulators, deploys, signals) → `android-cli`; stacked PRs per ticket (`gh
-stack`, fixes into the owning layer) → `open-pr`/references/stacks.md.
+emulators, deploys, signals) → `android-cli`; owner launch, labels, relay →
+`paseo`; stacked PRs per slice (`gh stack`, fixes into the owning layer) →
+`deliver`/references/stacks.md.
 
 Close calls (quick vs feature vs prototype): read
 [Triage cases](references/triage-cases.md).

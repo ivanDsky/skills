@@ -16,8 +16,8 @@
       "owner": "start"
     },
     {
-      "prompt": "Draft the spec for the billing export from yesterday's intake notes",
-      "owner": "draft-spec"
+      "prompt": "Draft the spec for the billing export from yesterday's question batch answers",
+      "owner": "plan-feature"
     },
     {
       "prompt": "Run the review gate over this diff before we ship",

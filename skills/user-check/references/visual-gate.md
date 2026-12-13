@@ -80,7 +80,7 @@ gallery (one 43dp target means check all targets in the screen). One
 owner takes the whole batch in one go.
 
 **Prototype first.** An F-item that changes layout, spacing or motion is not
-a fast fix yet:
+a code fix yet:
 
 1. Static layout and spacing: a prototype round (`prototype`), served, the
    candidate values on screen at phone and tablet sizes.
@@ -90,8 +90,8 @@ a fast fix yet:
 3. The user confirms there. Record the numbers in `.scratch/<slug>/user-check.md`
    (`F2 tuning: <values>, confirmed on <prototype URL | playground>`) and
    write them into the `motion.md` of the contract when one exists.
-4. Only then the fast fix applies the confirmed values. Never guess them in
+4. Only then the owner's fix applies the confirmed values. Never guess them in
    code and rebuild.
 
 Colors, copy, wiring and plain bug fixes skip the prototype and go straight
-to the fast fix.
+to the owner's fix.

@@ -101,7 +101,7 @@ For each unchecked `S<n>` in order (the walking skeleton first):
    any code (`diagnose-bug`, fix-of-fix tripwire).
 9. **Close the slice**: DoD evidence exists, tick the box in plan.md,
    ledger `slice: S<n> PR #<n> merged @ <sha7>`, overwrite `resume.md`
-   (format: `start`/references/lifecycle.md § Checkpoint). Every deviation
+   (format: `start`/references/lifecycle.md § Resume file). Every deviation
    from the plan lands as `Ruling: what — why — cost if wrong`.
 
 A slice that fails two fix rounds → `assess-teardown` (fresh architect).

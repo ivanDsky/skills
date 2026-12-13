@@ -319,8 +319,8 @@ echo "e2e budget: $t1 tests, $j1 journeys, $u1 unlisted specs"
 ```
 
 It reads committed trees only: commit before running it. A new journey line
-is legitimate only when the ticket names that journey (`write-tickets` UI
-ticket Evidence); review grades a journey line no ticket asked for as
+is legitimate only when the slice names that journey (`plan-feature` UI
+slice Evidence); review grades a journey line no slice asked for as
 Important. Adopting it in a project whose specs predate `JOURNEYS.md`: list
 the specs that really are journeys, leave the rest unlisted, and the count
 only falls from there.
