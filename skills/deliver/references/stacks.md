@@ -53,7 +53,7 @@ Restructuring (reorder, merge or drop layers) asks the user first:
 `gh stack modify` is an interactive TUI only. The scripted alternative is
 `gh stack unstack`, then `gh stack init` with the new branch order.
 
-## Submit (open-pr §4)
+## Submit (deliver land step)
 
 ```bash
 gh stack submit --auto                  # push all layers, one draft PR each, auto titles
@@ -69,7 +69,7 @@ OK and a green `review-change`, per layer:
 - **Every layer**: one line on what this layer does, ≤3 Changes, ≤3 Check
   these (links into *this* PR's diff), Not verified. ≤ ~150 words.
 
-## Merge (open-pr §5)
+## Merge (deliver land step, Merge)
 
 `gh stack merge` refuses drafts. Same consent rules as a single PR, then:
 

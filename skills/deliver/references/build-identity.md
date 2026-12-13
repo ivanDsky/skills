@@ -44,14 +44,15 @@ reused user-check build, a failed send) after re-verifying it against its
 ledger record; no new code is burned.
 
 A manual build is never shipped. The harness hook
-`~/.omp/agent/hooks/pre/apk-ship-guard.ts` enforces this for agent
+`~/.omp/agent/hooks/pre/apk-ship-guard.ts` watches for this in agent
 `bash`/`eval` calls (Claude Code: the same hook through the skills repo's
-`hooks/claude/apk-ship-guard.ts`, Bash calls only):
+`hooks/claude/apk-ship-guard.ts`, Bash calls only). It only warns, so the rule
+below holds whether or not the warning fires:
 
-1. Raw `tailscale file cp` is refused (`--targets` is allowed) once
+1. Raw `tailscale file cp` draws a warning (`--targets` is allowed) once
    `~/.agents/skills/deliver/scripts/ship_apk.py` is installed. The script
    calls tailscale itself and is the only Taildrop path.
-2. `adb install` / `install-multiple` is refused unless the APK's file name is
+2. `adb install` / `install-multiple` draws a warning unless the APK's file name is
    canonical (`<AppName>-<semver>[-<slug>.<n>]-<code>-<debug|release>.apk`)
    or the literal `$APK_NAME`. Gradle's `app-<variant>.apk` never installs.
 

@@ -14,8 +14,8 @@ interaction: afk
 requires: [firebase CLI when target=firebase, tailscale CLI when target=tailscale]
 ---
 
-> **TL;DR** Builds the change and deploys to PROFILE.md targets with output attached as evidence; never reruns tests; fires when review passes and the run ships.
-> **Related**: skill://review-change (gate before delivery; owns the one affected-tests run), skill://user-check (approved build; reuses build identity), skill://deploy-firebase (firebase target), skill://deploy-tailscale (tailscale target), skill://deploy-cloudflare (public Cloudflare deploy; web-preview never goes public), skill://implement (tickets to close), skill://open-pr (land step when delivery = pr), skill://android-env (worktrees share the build ledger), skill://ship-to-trunk (trunk runs: deliver ships the flip)
+> **TL;DR** Builds the change and deploys to PROFILE.md targets with output attached as evidence; never reruns tests; fires when review passes and the run ships. Its land step opens the PR (human-readable body, or a `gh stack`) or, in trunk runs, the unmerged release PR. The feature owner builds; the orchestrator asks "Release <X.Y.Z>?".
+> **Related**: skill://review-change (gate before delivery; owns the one affected-tests run), skill://user-check (approved build; reuses build identity), skill://deploy-firebase (firebase target), skill://deploy-tailscale (tailscale target), skill://deploy-cloudflare (public Cloudflare deploy; web-preview never goes public), skill://implement (tickets to close; the feature owner runs deliver), skill://preview-compose (screenshot captures for PR bodies), skill://archify (diagram when structure changed), skill://android-env (worktrees share the build ledger), skill://ship-to-trunk (trunk runs: deliver ships the flip)
 
 # Deliver
 
@@ -28,10 +28,12 @@ passed; this stage adds no code.
    (affected|full)` from `review-change`, with `<sha>` equal to HEAD. HEAD moved since → back to
    `review-change` (it reruns its check once); missing user check → back to
    `user-check`. Fixes go back through `implement` + `review-change`.
-   `trunk` run: deliver fires once, after the release PR merged (ledger
-   `release: <X.Y.Z> approved by user <date> (PR #<n>)`), and ships `main`
-   at that merge sha; the gate is the release PR's (`user-check: ok`,
-   thorough review green over the feature's merged range). Slices never fire deliver (`ship-to-trunk`).
+   `trunk` run: the feature owner opens the release PR unmerged once the
+   gate holds (`user-check: ok`, the range review green at the run's review
+   tier, `effort-mapping.md`); deliver's build and ship fire after the
+   orchestrator's "Release <X.Y.Z>?" got a Yes and the PR merged (ledger
+   `release: <X.Y.Z> approved by user <date> (PR #<n>)`), shipping `main`
+   at that merge sha. Slices never fire deliver (`ship-to-trunk`).
 
 2. Pick the delivery mode, in precedence order (session override > project
    config > global defaults):
@@ -57,7 +59,7 @@ passed; this stage adds no code.
      `.scratch/<slug>/$APK_NAME`, Taildrops it to the device in PROFILE.local.md
      (`--build-only` skips the send for adb, serve or Firebase) and appends
      sha256 and size to `.scratch/<slug>/ledger.md`. A manual
-     allocate → gradlew → cp sequence is never shipped; the harness refuses
+     allocate → gradlew → cp sequence is never shipped; the harness hook warns on
      raw `tailscale file cp` and `adb install` of a non-canonical name.
      The allocator takes a unique versionCode from the ledger shared by all
      worktrees, never lower than what is on the device (nor, for a release
@@ -132,13 +134,19 @@ passed; this stage adds no code.
 7. Land the change, per the run's delivery mode (PROFILE `## Delivery`
    `changes:`, or the session answer from start's plan; precedence
    session > project, default `ask` = start already asked):
-   - `pr` → fire `open-pr` (one PR, or one per stack layer); its URL(s) and
+   - `pr` → follow [references/land.md](references/land.md): PR body for a
+     human (summary, before/after screenshots, major changes, top-3 review
+     checks with line links, a small diagram when structure changed; one
+     PR, or a `gh stack` layer per ticket for big runs); its URL(s) and
      merged/open state go in the summary.
    - `main` → the commit(s) go to the default branch per the consent ledger
      (`commit+push to the project repo`); report the commit id.
-   - `trunk` → already landed: slices merged via `implement`/`open-pr`, the
-     release PR merged on the user's explicit Yes to "Release <X.Y.Z>?"; report the release PR url + merge sha
-     and the `slice:` ledger lines.
+   - `trunk` → slices already landed by the owner through the merge lane
+     (`ship-to-trunk` § Merge authority); the release PR (body per
+     references/land.md § Trunk runs) is opened unmerged and merged only on
+     the user's explicit Yes to "Release <X.Y.Z>?", asked by the
+     orchestrator; report the release PR url + merge sha and the `slice:`
+     ledger lines.
    `pr`/`main` never bump semver; that waits for a release (step 3).
    Missing delivery answer on a standalone run → ask once, never infer `main`.
 

@@ -13,8 +13,8 @@ interaction: mixed
 requires: [git, gh]
 ---
 
-> **TL;DR** One ticket = one small PR off fresh `main`, merged in hours; unfinished behavior merges dark behind a release flag; the feature ships by one release PR (flags on and removed, version bumped) after user-check, on one explicit owner Yes to "Release <X.Y.Z>?". Owns slice size, merge authority, unflaggable changes and the flag lifecycle on the git side.
-> **Related**: skill://start (asks/plans delivery mode), skill://write-tickets (cuts mergeable-dark tickets), skill://implement (one worktree + PR per ticket), skill://open-pr (slice and release PR bodies, merge commands), skill://wire-dev-settings (owns flag code: release flags, overrides), skill://user-check (tries the feature from main, flag forced on), skill://review-change (fast tier per slice, thorough before the release), skill://deliver (ships the release), skill://micro-architecture (branch by abstraction, expand/contract), skill://init-profile (`changes: trunk`, consent line)
+> **TL;DR** One ticket = one small PR off fresh `main`, merged in hours; unfinished behavior merges dark behind a release flag; the feature ships by one release PR (flags on and removed, version bumped) after user-check, on one explicit user Yes to "Release <X.Y.Z>?". Owns slice size, merge authority, unflaggable changes and the flag lifecycle on the git side.
+> **Related**: skill://start (asks/plans delivery mode), skill://plan-feature (cuts mergeable-dark slices), skill://implement (the feature owner lands each slice), skill://deliver (slice and release PR bodies, merge commands), skill://wire-dev-settings (owns flag code: release flags, overrides), skill://user-check (tries the feature from main, flag forced on), skill://review-change (the one blind range review before the check), skill://tdd (data-shape tests, flake quarantine), skill://micro-architecture (branch by abstraction, expand/contract), skill://init-profile (`changes: trunk`, consent line)
 
 # Ship to trunk
 
@@ -44,7 +44,7 @@ start's `ask`); never switch a project to trunk on your own.
    `origin/main` fetched at dispatch, and rebases onto `origin/main` right
    before the PR and again before merge (`pr-check: none`: one rebase,
    right before the check, run by the repository's one merge lane after the
-   worker's fast review; every session enqueues into that lane, which
+   owner's mechanical gates; every session enqueues into that lane, which
    stacks up to 5 ready tickets per batch, runs one check on each batch top
    (PROFILE's `affected-check:` when set: only the tests the batch can
    break; else, or for a `--full`/`--red-fix` ticket, the suite; plus
@@ -70,11 +70,11 @@ flowchart LR
   A[ticket ready] --> B[worktree from origin/main]
   B --> C[TDD + local gates]
   C --> D[rebase, PR]
-  D --> E{PR check + fast review}
-  C -.->|pr-check: none| N[fast review, push branch: worker] -.-> L[merge lane: stack batch, one check, PR + merge each] -.-> E2{authority}
+  D --> E{PR check}
+  C -.->|pr-check: none| N[push branch: owner] -.-> L[merge lane: stack batch, one check, PR + merge each] -.-> E2{authority}
   E2 -.->|dark| F
   E2 -.->|release or live change| G
-  E -->|green, dark| F[agent merges]
+  E -->|green, dark| F[owner merges via lane]
   E -->|release or live change| G[user approves, merge]
   F --> H[remove worktree, next ticket]
   G --> H
@@ -85,20 +85,30 @@ Commands, conflicts and the no-CI fallback:
 
 ## Merge authority
 
+The single home of who merges what. No separate merger agent, no
+supervisor layer and no per-slice review: the slice gate is the owner's own mechanical gates
+(local runner, `structure:`, lint, affected tests, render matrix for UI)
+plus the PR check, and the one blind range review (`review-change`) runs
+before the check, never per slice.
+
 | PR kind | Who merges |
 |---|---|
-| Slice, dark or non-behavioral, check green (`pr-check: none`: local lane check green on the rebased branch, or on a batch top it is part of) + fast review clean | agent, when the consent ledger has `merge dark slices on green` |
-| Bug fix (live by nature) | agent on green, same as PROFILE's fix rules; patch bump per project policy |
-| Unflaggable live change (invariant 7) | user approves the PR |
-| Release PR (flags on and removed + bump) | user approves: an explicit Yes to "Release <X.Y.Z>?" asked once the PR is open and green, after thorough review |
+| Slice, dark or non-behavioral, check green (`pr-check: none`: local lane check green on the rebased branch, or on a batch top it is part of) after the owner's mechanical gates | the feature owner, through `merge_lane.py` (never `gh pr merge` by hand), when the consent ledger has `merge dark slices on green` |
+| Bug fix (live by nature) | the owner or backlog worker on green through the lane, same as PROFILE's fix rules; patch bump per project policy |
+| Unflaggable live change (invariant 7) | user approves the PR (enqueued `--no-merge`) |
+| Release PR (flags on and removed + bump) | user approves: an explicit Yes to "Release <X.Y.Z>?", asked by the orchestrator once the PR is open and green and the range review is clean |
 
 No consent line → every PR waits for the user; say so once in the run plan,
 never infer consent from silence. PRs waiting for the user share one ask (PR
 links, what changed, why each is theirs) and agent merges are ledgered —
-`start` § Waiting on the user. With
-`pr-check: none`, main's post-merge workflow is the safety net: workers
-never wait on it, and never merge: they push the branch, report ready and
-stop; the repository's one merge lane, shared by every session, lands
+`start` § Waiting on the user. Owners are AFK and never ask: a release or
+live-change PR stays open `--no-merge` and the question goes out with the
+decisions log (`start`/references/lifecycle.md). Red main: the owner fixes
+it in the same context, a flaky test is quarantined at once (`tdd`
+Flakes), the lane pauses meanwhile ([Red main](#decision-rules)). With
+`pr-check: none`, main's post-merge workflow is the safety net: owners
+never wait on it; they push the branch and enqueue it in the repository's
+one merge lane, shared by every session, which lands
 ready tickets in batches of up to 5, two batches pipelined across the
 build slots (`scripts/merge_lane.py`). The lane starts a background
 watcher after a merge; `status` also records finished main runs from `gh`
@@ -118,11 +128,15 @@ main below).
    dispatched only after its parent's PR merged (the frontier is "parents
    merged", not "parents done").
 3. **User-check**: debug build from `main` with the flag forced on, after
-   the last feature slice merged. Fast fixes and hardening tickets are new
-   slices.
-4. **Thorough review** over the feature's merged range
-   (`git diff <base>..origin/main` scoped to the feature's PRs) — before the
-   release, never per slice.
+   the last feature slice merged and the range review (step 4) is clean.
+   Fast fixes and hardening tickets are new slices.
+4. **Range review** over the feature's merged range
+   (`git diff <base>..origin/main` scoped to the feature's PRs): the one
+   blind dual-verdict review at the run's review tier
+   (`effort-mapping.md`) before the check, never per slice; after
+   check-round fixes the delta is re-reviewed only past the thresholds in
+   `review-change`. It runs before the user-check form, not before every
+   release PR.
 5. **Release PR**, one per epic, written up front as the last ticket
    (`Release <X.Y.Z>: turn on and remove <Epic> flags`); epics checked in
    the same round may share one. The hands-on check ("does it feel right?")
@@ -131,17 +145,20 @@ main below).
    branch, debug override and the old code path it hid; on is the only
    behavior), the same for every other shipped-on flag still in code, and a
    last commit with the version bump (PROFILE `version:`, the Gradle
-   versionName fallback, top entry of `docs/release-history.md`). One gate suite, plus the thorough review
-   already required before it. It is enqueued with `--no-merge --full`
+   versionName fallback, top entry of `docs/release-history.md`). Flip
+   precondition: the data-shape table tests (`tdd`) for
+   every persisted or remote shape the flag exposes are in. One gate suite,
+   plus the range review at the run's review tier already required before
+   it. It is enqueued with `--no-merge --full`
    (the full suite, never the affected check): after the
-   green suite the PR is open and unmerged. The builder asks nothing; the
-   merging orchestrator asks "Release <X.Y.Z>?" through the ask tool, with
+   green suite the PR is open and unmerged. The owner builds it and asks
+   nothing; the orchestrator asks "Release <X.Y.Z>?" through the ask tool, with
    the release-history entry in the question (features turned on, fixes
    since the last release, flags removed). Options `Yes, release
    (Recommended)` / `No`; only an explicit Yes to that question merges,
    never silence, "looks good" on the check or a reply to another
    question. No, or no answer, leaves it enqueued `--no-merge`. Record the
-   answer on the release ticket. No ask tool in the merger's session → the
+   answer on the release ticket. No ask tool in the asking session → the
    same question goes in an `OWNER:` line, relayed verbatim. On Yes it
    merges as a `waiting_user` PR (`references/merge-loop.md`; ledger
    `release: <X.Y.Z> approved by user <date> (PR #<n>)`). A red suite drops
@@ -155,7 +172,7 @@ main below).
    remove: dropped by a red suite, or flipped outside a release PR. One
    open "Remove the shipped-on flags" ticket at a time removes them on
    fresh `origin/main`: one PR, one commit per flag, one check, no fixes
-   inside it (under `pr-check: none`, the fix worker handles the lane's
+   inside it (under `pr-check: none`, the owner handles the lane's
    `red` result). The next release PR folds any open one in, and its ticket
    closes with a pointer. Stale flags are debt (`ponytail-debt` lists
    them).
@@ -176,13 +193,14 @@ main below).
 - **Conflict on rebase** > ~50 lines, or in a file another in-flight ticket
   owns → the slicing was wrong: stop, re-slice, report. Never resolve by
   dropping the other side.
-- **Red main** (check fails after a merge): the next PR is the revert of
-  the culprit, before any other merge. Fix forward only when the fix is
+- **Red main** (check fails after a merge): the owner whose merge is the
+  culprit fixes it in the same context; the next PR is the revert of the
+  culprit, before any other merge. Fix forward only when the fix is
   one line and obvious. `pr-check: none`: `scripts/main_health.py` keeps
   the verdict, each red run's cause and failing tests, the claim (one
   owner, 30-min takeover) and PRs held outside the lane; the lane pauses on
   red and queued tickets wait. A test that fails on main and passes on
-  rerun is quarantined in the same incident, for at most 48 h. A red no
+  rerun is quarantined in the same incident (`tdd` Flakes), for at most 48 h. A red no
   culprit explains (the affected check missed it, no commit pointer, the
   revert did not clear it, the same test red again) is unexpected and
   escalates: full suite on the red sha, `diagnose-bug` at full depth,

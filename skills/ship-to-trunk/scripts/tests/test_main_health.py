@@ -588,10 +588,10 @@ def test_recheck_appends_a_record_and_a_green_rerun_clears_a_false_red(trunk, mo
     assert mh(trunk.co, "watch", "--who", "t")[0] == 3
     red_log = trunk.records()[-1]["log"]
     monkeypatch.setenv("MH_TEST_RC", "0")  # the failure was a collision, not the commit
-    rc, out, _ = mh(trunk.co, "recheck", red[:7], "--who", "lander")
+    rc, out, _ = mh(trunk.co, "recheck", red[:7], "--who", "owner")
     recs = trunk.records()
     assert [(r["sha"], r["conclusion"]) for r in recs] == [(green, "success"), (red, "failure"), (red, "success")]
-    assert (recs[-1]["who"], recs[-1].get("recheck")) == ("lander", True)
+    assert (recs[-1]["who"], recs[-1].get("recheck")) == ("owner", True)
     assert recs[-1]["log"] != red_log and FAIL_LOG in open(red_log).read()  # the red's log is kept
     assert (rc, out.splitlines()) == (0, [f"main green at {red[:9]} (local check)"])
     assert mh(trunk.co, "status")[:2] == (0, f"green at {red[:9]} (local check)")
@@ -601,7 +601,7 @@ def test_recheck_appends_a_record_and_a_green_rerun_clears_a_false_red(trunk, mo
 def test_recheck_that_fails_again_stays_red(trunk):
     red = trunk.push(rc=1, out=FAIL_LOG)
     mh(trunk.co, "watch", "--who", "t")
-    rc, out, _ = mh(trunk.co, "recheck", red, "--who", "lander")
+    rc, out, _ = mh(trunk.co, "recheck", red, "--who", "owner")
     assert [r["conclusion"] for r in trunk.records()] == ["failure", "failure"]
     assert rc == 3 and out.splitlines()[0].startswith(f"main red at {red[:9]} (local check)")
 
@@ -611,11 +611,11 @@ def test_recheck_refuses_a_sha_that_is_not_the_newest_check(trunk):
     mh(trunk.co, "watch", "--who", "t")
     new = trunk.push(rc=1, out=FAIL_LOG)
     mh(trunk.co, "watch", "--who", "t")
-    rc, out, err = mh(trunk.co, "recheck", old, "--who", "lander")
+    rc, out, err = mh(trunk.co, "recheck", old, "--who", "owner")
     assert rc != 0 and out == "" and f"newest local check is {new[:7]}" in err
     assert len(trunk.records()) == 2
 
 
 def test_recheck_is_local_mode_only(repo, gh, real_runs):
-    rc, out, err = mh(repo, "recheck", "abc1234", "--who", "lander")
+    rc, out, err = mh(repo, "recheck", "abc1234", "--who", "owner")
     assert rc != 0 and "main-check: local" in err and "gh run rerun" in err

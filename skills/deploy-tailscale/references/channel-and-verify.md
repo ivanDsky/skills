@@ -8,7 +8,7 @@ Everything below is grounded in the official docs listed in
 ## Taildrop (`tailscale file cp`)
 
 Agents never run `cp` directly: `deliver`'s `ship_apk.py` does, and the
-harness hook refuses a raw `tailscale file cp` (`--targets` stays allowed).
+harness hook warns on a raw `tailscale file cp` (`--targets` stays allowed).
 The flags below are for reading the script and debugging a failed send.
 
 - Usage: `tailscale file cp <files...> <target>:` — the trailing colon marks

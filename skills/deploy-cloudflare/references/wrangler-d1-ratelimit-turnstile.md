@@ -58,10 +58,10 @@ const { success } = await env.RL_BEACON.limit({ key: sid });   // key: any strin
 
 ### Rate limit period (a limit longer than 60 s)
 
-The binding's `period` is 10 or 60 seconds, so a spec limit such as "3 per hour per IP" cannot be expressed with it alone. When the project's limit is longer than 60 s, options to put to the owner:
+The binding's `period` is 10 or 60 seconds, so a spec limit such as "3 per hour per IP" cannot be expressed with it alone. When the project's limit is longer than 60 s, options to put to the user:
 1. A binding burst guard (for example 3 per 60 s) plus a D1-backed hourly cap keyed by a session id. This stores no IP.
 2. A D1 hourly counter keyed by a salted IP hash: a limit per IP, but it stores IP-derived data, which conflicts with any "no IP stored" rule in the spec or ADRs.
-Do not pick silently. Record the answer in the spec and in the reply to the owner.
+Do not pick silently. Record the answer in the spec and in the reply to the user.
 
 ## Turnstile
 

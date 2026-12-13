@@ -49,7 +49,7 @@ version moves.
 
 ## Too big for one PR
 
-Split by capability, never by layer: `write-tickets`/references/slicing.md
+Split by capability, never by layer: `plan-feature`/references/slicing.md
 owns how (a thinner capability — one state, one variant, one entry point;
 ~600-line ceiling, this skill's ~400-line cap for `trunk`). Trunk-specific
 aids: one file per variant (`micro-architecture`), or scaffold then fill

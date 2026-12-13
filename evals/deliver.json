@@ -1,17 +1,24 @@
 {
   "skill": "deliver",
   "positive": [
-    "Review passed — build it and deploy to the firebase target, then close out the run",
+    "Review passed \u2014 build it and deploy to the firebase target, then close out the run",
     "Ship it: wrap up the run with evidence and the delivery summary",
     "The prototype question is answered; deploy it standalone so the main site stays untouched",
-    "Run /deliver — build only for now, no deploy targets in this project",
+    "Run /deliver \u2014 build only for now, no deploy targets in this project",
     "Which branch's build is on my phone right now?",
-    "Two agents in parallel worktrees keep installing APKs over each other — the versionCode goes down and installs fail",
+    "Two agents in parallel worktrees keep installing APKs over each other \u2014 the versionCode goes down and installs fail",
     "Cut a release from main: bump the version once for everything that landed and build the release APK",
-    "Stop asking me for the versionCode every build — the phone isn't connected, just pick one",
+    "Stop asking me for the versionCode every build \u2014 the phone isn't connected, just pick one",
     "Cut 1.4.0 from main as it is and write the release notes from the tickets done since 1.3.0",
-    "Deploy the SvelteKit build as a web preview over the tailnet so I can try it on my phone — not public",
-    "web-preview target: build, serve it on the tailnet and send me a link you've checked with curl"
+    "Deploy the SvelteKit build as a web preview over the tailnet so I can try it on my phone \u2014 not public",
+    "web-preview target: build, serve it on the tailnet and send me a link you've checked with curl",
+    "Open a PR for this branch",
+    "Make a pull request with a proper description for the changes we just finished",
+    "PR this: summary, before/after screenshots and the three things a reviewer must check",
+    "Delivery is set to pr \u2014 land this run as a pull request and merge it if review is green",
+    "This run has five tickets \u2014 stack the PRs per ticket",
+    "The review fix belongs to the first ticket \u2014 put it in that layer of the stack, not a new PR",
+    "The release PR is built and green \u2014 open it unmerged with the full body and leave the Release question to the orchestrator"
   ],
   "negative": [
     {
@@ -19,12 +26,16 @@
       "owner": "review-change"
     },
     {
-      "prompt": "The build broke on ticket 03 — fix the implementation",
+      "prompt": "The build broke on ticket 03 \u2014 fix the implementation",
       "owner": "implement"
     },
     {
       "prompt": "Add a ticket for writing the production deploy runbook",
-      "owner": "write-tickets"
+      "owner": "plan-feature"
+    },
+    {
+      "prompt": "Switch our runs to small PRs merged into main every few hours",
+      "owner": "ship-to-trunk"
     }
   ]
 }
