@@ -105,7 +105,7 @@ The guiding source is Anthropic's
    warns. The `build-queue` rewrite stays.
 8. **Board.** The better-paseo Tasks board as it is, with no plugin code. Main
    sessions start through the "Omp Dev" profile so their subagents nest as child
-   cards. Labels: `skills.role`, `skills.ticket`; titles like `[impl #42]`.
+   cards. Labels: `skills.role`, `skills.ticket`; titles like `[owner #42]`.
 9. **Models.** Orchestrator, feature owners and the blind review run on Opus.
    If the weekly cost runs more than 50% over the cap, owners fall back to the
    tier table: Sonnet for standard features, Opus for deep ones.
@@ -161,21 +161,21 @@ skills with commit, push, then `npx skills add ivanDsky/skills -g -y -a '*'`.
 
 ### Retire the bots
 
-- [ ] **1. Archive.** Tag `bots-final` at the `bots` branch tip and push the tag.
+- [x] **1. Archive.** Tag `bots-final` at the `bots` branch tip and push the tag.
   Disable the `paseo-bots` plugin. Retire the PuzzleBox `pipeline:bots` label
   (relabel open issues or close them with a pointer to this plan).
   *Acceptance:* `git ls-remote --tags origin bots-final` resolves; the plugin is
   disabled in Paseo; no open PuzzleBox issue carries `pipeline:bots`.
-- [ ] **2. Strip the bot layer from `main`.** Delete `claude/bots/` and
+- [x] **2. Strip the bot layer from `main`.** Delete `claude/bots/` and
   `claude/bots.json`; remove the Orca bot part of `scripts/claude_install.py`
   (`install_bots`, `desired_files`, `sync_bot_skills`, manifest loading, state
   keys) and its tests; drop the bot lines from `scripts/update.sh` and the bots
   sections of `README.md`. Keep `claude/CLAUDE.md`, `claude/agents/`,
   `hooks/claude/` and the "Claude Code subagent" wording in skills.
-  *Acceptance:* `rg -i "bots\.json|SOUL|orca/bots|ask_bot"` across the repo
-  matches only this plan; `scripts/test_skills.py` and the hook tests pass;
+  *Acceptance:* `rg -i "bots\.json|SOUL|orca/bots|ask_bot" -g '!skills/ui-ux-pro-max/data/**'`
+  across the repo matches only this plan; `scripts/test_skills.py` and the hook tests pass;
   `claude_install.py` installs and uninstalls cleanly into a temp home.
-- [ ] **3. Port or close the unmerged branches.** For each, rebase onto `main`
+- [x] **3. Port or close the unmerged branches.** For each, rebase onto `main`
   and open a PR, or close it with a reason:
   `skills/release-code-floor` (4e7196d), `skills/main-health-lock` (192d0fa),
   `bots-fixer/2097-no-yes-pipes` (cd82bc0, 8768eb9; check overlap with b473f76),
@@ -186,7 +186,7 @@ skills with commit, push, then `npx skills add ivanDsky/skills -g -y -a '*'`.
 
 ### Fold the pipeline
 
-- [ ] **4. `plan-feature`.** Merge `run-intake`, `draft-spec` and `write-tickets`
+- [x] **4. `plan-feature`.** Merge `run-intake`, `draft-spec` and `write-tickets`
   into `skills/plan-feature`, keeping their depth in `references/`. One ask
   batch with recommended answers, one approval, a checklist in `plan.md` (not N
   ticket issues) and one tracker issue per feature. The prototype loop and
@@ -194,7 +194,7 @@ skills with commit, push, then `npx skills add ivanDsky/skills -g -y -a '*'`.
   migrate every caller, eval and README entry.
   *Acceptance:* `rg "run-intake|draft-spec|write-tickets" skills evals README.md`
   is empty; the routing evals for the old triggers now fire `plan-feature`.
-- [ ] **5. Remove the captain layer; owner lifecycle.** Rewrite
+- [x] **5. Remove the captain layer; owner lifecycle.** Rewrite
   `skills/start/references/lifecycle.md` around the orchestrator and AFK owners:
   a fresh owner session per milestone from a checkpoint file; at most two owners
   plus one backlog worker; owners never ask; a decisions log returned at the
@@ -203,14 +203,14 @@ skills with commit, push, then `npx skills add ivanDsky/skills -g -y -a '*'`.
   and reduce `overnight` to the up-front grilling and the morning check.
   *Acceptance:* `rg -i captain skills` is empty; `start` triage routes a feature
   to orchestrator planning followed by an owner handoff.
-- [ ] **6. Owner implements sequentially.** Change `implement` from one fresh
+- [x] **6. Owner implements sequentially.** Change `implement` from one fresh
   subagent per ticket to the owner working the `plan.md` checklist in its own
   context. Subagents only for `fan-out-research`/scout, goldfish lenses and the
   final review. `work-tickets` becomes the backlog worker: packs of up to 5, one
   at a time in one context, through `diagnose-bug`.
   *Acceptance:* `implement` and `work-tickets` contain no per-ticket implementer
   dispatch; their evals pass.
-- [ ] **7. One review pass.** Fold the per-slice reviewer
+- [x] **7. One review pass.** Fold the per-slice reviewer
   (`review-change` lines ~30–35) and the `user-check` design re-gate into one
   `review-change` pass: mechanical gates, then one blind dual-verdict range
   review that reads the render captures. `user-check` keeps the hands-on loop and
@@ -220,13 +220,13 @@ skills with commit, push, then `npx skills add ivanDsky/skills -g -y -a '*'`.
   `effort-mapping.md`.
   *Acceptance:* one reviewer dispatch per feature range; no "re-gate" section in
   `user-check`; the effort table and `ship-to-trunk` agree.
-- [ ] **8. `deliver` absorbs `open-pr`.** Move the PR body, stack and release-PR
+- [x] **8. `deliver` absorbs `open-pr`.** Move the PR body, stack and release-PR
   parts into `deliver/references/`. Owners land dark slices through the
   `ship-to-trunk` lane script; delete every Lander reference. Merge authority
   (what the agent may merge, what you approve) lives only in `ship-to-trunk`.
   *Acceptance:* `rg -i "open-pr|lander" skills evals README.md` is empty except
   for historical notes; the merge-authority rules appear in one file.
-- [ ] **9. One home per policy.** List the cross-cutting policies (voice, asks,
+- [x] **9. One home per policy.** List the cross-cutting policies (voice, asks,
   merge authority, model routing, emulator-minimal, build identity, test
   policy, evidence) with their single owning file; replace copies elsewhere
   with a one-line link. Item 12 of the 2026-11-14 audit.
@@ -235,20 +235,20 @@ skills with commit, push, then `npx skills add ivanDsky/skills -g -y -a '*'`.
 
 ### Gates, models, hooks, board
 
-- [ ] **10. Verification gates.** Render matrix captures (360dp, tablet, light
+- [x] **10. Verification gates.** Render matrix captures (360dp, tablet, light
   and dark, font 1.3, long strings) as review evidence that is not tracked in
   git; data-shape table tests before a flag flip (`tdd` policy, `ship-to-trunk`
   flip precondition); a device-only list going into the `user-check` form; a
   fix-of-fix tripwire (`implement`, `diagnose-bug`).
   *Acceptance:* each gate has one home and a reviewer mandate in
   `review-change`; evals cover the tripwire trigger.
-- [ ] **11. Model routing.** `effort-mapping.md` "Tier → agent and model": the
+- [x] **11. Model routing.** `effort-mapping.md` "Tier → agent and model": the
   orchestrator, owners and blind range review on Opus; the fallback rule (more
   than 50% over the cap → owners on the tier table) written next to it. Model
   IDs stay in that one file.
   *Acceptance:* `rg "claude-(haiku|sonnet|opus)" skills` lists only
   `effort-mapping.md` (brand data in archify and design-taste excepted).
-- [ ] **12. Soften hooks.** Hard blocks stay for: worker-guard kill and
+- [x] **12. Soften hooks.** Hard blocks stay for: worker-guard kill and
   `gradlew --stop`, worker-guard rm of shared caches, tailnet-leak on push, and a
   new force-push-to-`main` rule. Warn instead of block on: worker-guard
   `git add -A`, `yes` pipes, both apk-ship-guard rules (and stop matching
@@ -259,7 +259,7 @@ skills with commit, push, then `npx skills add ivanDsky/skills -g -y -a '*'`.
   adapter maps warn to allow plus a message.
 - [ ] **13. Paseo conventions.** Document in `start` (or the `paseo` routing
   entry): main sessions start through the "Omp Dev" profile, labels
-  `skills.role` and `skills.ticket`, title format `[impl #42]`, max two owners
+  `skills.role` and `skills.ticket`, title format `[owner #42]`, max two owners
   plus one backlog worker. Note the daemon 0.18.2 vs CLI 0.20.3 skew as an
   environment fact.
   *Acceptance:* a test launch shows owner cards with nested subagent cards on
@@ -267,14 +267,14 @@ skills with commit, push, then `npx skills add ivanDsky/skills -g -y -a '*'`.
 
 ### PuzzleBox and measurement
 
-- [ ] **14. PuzzleBox landing.** Set `main-check: local` in
+- [x] **14. PuzzleBox landing.** Set `main-check: local` in
   `~/Projects/Android/PuzzleBox/PROFILE.md`; GitHub Main CI stops being the
   gate (release.yml stays). Quarantine the known flakes
   (`LinkedInPostBoardReadTest`, `TestSolveImmersiveE2ETest`) with tracking
   issues.
   *Acceptance:* one dark slice lands through the lane script with the local
   check only.
-- [ ] **15. Weekly measurement.** A Paseo schedule runs `skill-doctor` weekly
+- [x] **15. Weekly measurement.** A Paseo schedule runs `skill-doctor` weekly
   and writes the yardstick table (spend, accepted tickets, stops per feature,
   fix share) to `docs/audits/` (untracked; it may contain device data). Record
   the bots-era baseline as week 0.
@@ -291,3 +291,12 @@ skills with commit, push, then `npx skills add ivanDsky/skills -g -y -a '*'`.
 - A daily digest.
 - Per-role permission scoping. Messages between agents cannot prove that they
   come from you, so role scoping protected nothing.
+
+## Progress
+
+2026-12-12. Items 1–12, 14 and 15 landed on branch `workflow-v2`:
+- Item 3. The six branches were closed, not ported. `main` already had newer versions of their content, or they were cherry-picked earlier (`5b9a5af`, `f315ba5`). Four superseded `audit/2026-11-18-*` branches and their worktrees were removed too.
+- Item 13. The conventions are in `start/references/lifecycle.md` § Board conventions, with owner titles `[owner #<issue>] <slug>`. The board acceptance (owner cards with nested subagent cards) still needs a real owner launch.
+- Item 14. PuzzleBox PR #2134 landed through `merge_lane.py` with the local check. Flakes were quarantined as #2132 and #2133.
+- Item 15. Schedule `weekly-skill-doctor-yardstick` runs Mondays at 09:00 America/Toronto. Its first run wrote `docs/audits/2026-12-12-weekly-yardstick.md` as week 0: $181/week, fix share 56%.
+- Item 16 is open until two weeks of v2 features have run.

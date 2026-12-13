@@ -139,10 +139,11 @@ two lines.
   takes the nearest ruling in `contract.md`, else the reversible default,
   ledgered `assumed: <decision> — <ruling or default>` (`start` § Waiting on
   the user). The milestone digest lists them.
-- Workers implement to the `Reference:` pairs (`implement` § 3).
-- Fidelity review: the slice reviewer gets each pair (golden PNG path,
-  reference PNG path) and the ticket's `acceptance.md` lines, opens both
-  images, and fails visible drift: layout or hierarchy, alignment, spacing
+- The owner implements to the `Reference:` pairs (`implement` § 2).
+- Fidelity review: `review-change`'s blind range review gets each pair
+  (render capture from `.scratch/<slug>/renders/`, contract reference PNG
+  path) and the slice's DoD lines, opens both images, and fails visible
+  drift: layout or hierarchy, alignment, spacing
   rhythm, text that wraps or truncates differently, missing or extra
   elements, a colour role swapped, tablet showing the phone layout. Not
   drift: font antialiasing, real data in place of fake data, platform

@@ -48,7 +48,7 @@ gh stack push                           # --force-with-lease for all layers
 ```
 
 Conflict → resolve, `gh stack rebase --continue` (or `--abort`). `user-check`
-fast fixes follow the same rule: each commits into the owning layer.
+check-round fixes follow the same rule: each commits into the owning layer.
 Restructuring (reorder, merge or drop layers) asks the user first:
 `gh stack modify` is an interactive TUI only. The scripted alternative is
 `gh stack unstack`, then `gh stack init` with the new branch order.

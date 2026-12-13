@@ -116,8 +116,7 @@ answer is silence — ask again, never continue on it.
   accessibility or data-loss handling. Commits `fix(F2): <what>`; ledger
   `fix: F2 @ <sha>`.
 - After the fixes: mechanical gates (lint, structure, affected tests, render
-  matrix for UI) and the fix-of-fix tripwire (`diagnose-bug`; a check fix for
-  something an earlier fix touched stops for a root-cause note). The blind
+  matrix for UI) and the fix-of-fix tripwire (`diagnose-bug` § 0). The blind
   range review re-runs on the delta only when the fixes exceed ~150 changed
   lines or touch a new module (`review-change`); otherwise it does not.
 - A point that contradicts the plan is still done — the user outranks it.

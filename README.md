@@ -74,7 +74,7 @@ feedback session ──file──> backlog ──claim pack──> backlog worke
 `android-env` (session bootstrap: PATH, local.properties, worktree git, device connect, Gradle triage, Studio modal handling) ·
 `web-env` (web/Node session bootstrap: runtime + package-manager resolution, env files, ports, lockfiles, dev-server triage, Playwright evidence) ·
 `svelte-kit3` (SvelteKit 3 / Svelte 5 rules: removed Kit 2 APIs, `#lib` imports, runes-only logic classes testable without a DOM, SSR-safe construction, UI SDK beta gotchas; uses the third-party `svelte-core-bestpractices`, `svelte-code-writer`, `ui-sdk` skills, installed with `npx skills add sveltejs/ai-tools` and `vercel-labs/ui`) ·
-`deploy-cloudflare` (Worker + static assets, D1, Rate Limiting, Turnstile, secrets; a public deploy only on the owner's explicit go in the session; needs the third-party `wrangler` skill from `cloudflare/skills`) ·
+`deploy-cloudflare` (Worker + static assets, D1, Rate Limiting, Turnstile, secrets; a public deploy only on the user's explicit go in the session; needs the third-party `wrangler` skill from `cloudflare/skills`) ·
 `senior-ux` (UX engineering method: framework-judged pixels, measured references, A/B on user hardware, tokens with computed floors, walk-every-state) ·
 `micro-architecture` (feature-level file split: small files, open/closed one-file extension with auto-discovered registries, single responsibility per file; parallelism allowed, not required; reusable Compose and Svelte 5 component API — library/app tier, slots/snippets vs params, Modifier vs component, state owner ladder, `XxxDefaults`, with a compiled Compose sample) ·
 `senior-dev` (judgment defaults: verify before trusting, smallest correct change, reproduce before fixing, own mistakes) ·

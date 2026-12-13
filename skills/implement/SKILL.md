@@ -96,9 +96,8 @@ For each unchecked `S<n>` in order (the walking skeleton first):
    (`ship-to-trunk`/references/merge-loop.md).
 8. **Red** → fix in this same context, re-enqueue. **Flaky** test →
    measure once with `tdd`'s `flake_rate.py`, quarantine at once with a
-   tracking ticket, never retry in a loop. **Fix-of-fix tripwire**: a fix for something that was
-   itself a fix stops you and forces a root-cause note in the ledger before
-   any code (`diagnose-bug`, fix-of-fix tripwire).
+   tracking ticket, never retry in a loop. **Fix-of-fix tripwire**: `diagnose-bug` § 0 decides when it
+   trips; when it does, a root-cause note goes in the ledger before any code.
 9. **Close the slice**: DoD evidence exists, tick the box in plan.md,
    ledger `slice: S<n> PR #<n> merged @ <sha7>`, overwrite `resume.md`
    (format: `start`/references/lifecycle.md § Resume file). Every deviation
@@ -117,8 +116,8 @@ plan.md (never silently), continue.
    no chat history, reads `plan.md`, the range diff and the render captures;
    model: effort-mapping.md). Thorough adds the visual lens.
 3. Fix findings yourself: `review-change`/references/fix-loop.md § Fix
-   round. Critical and Important are fixed; Minor go on the deferred list in
-   the decisions log.
+   round. Critical and Important are fixed; Minor go on `review.md`'s
+   `## Deferred` list (`review-change`).
 4. Overwrite `resume.md`, then report (≤10 lines): `ready for check` or
    `blocked`; PRs landed; the decisions-log summary (Q and P ids);
    device-only items. Then stop: the orchestrator runs the check session.
@@ -141,8 +140,8 @@ files are caveman voice except `decisions.md`, which reaches the user and
 stays plain prose. Debug on (PROFILE.md): one ≤4-line entry per slice in
 `.scratch/run-log.md`.
 
-Helpers (research, teardown) use the briefs in
-[references/dispatch.md](references/dispatch.md); no other subagent spawns.
+Helpers (research, teardown, an `open`-tier design question) use the briefs
+in [references/dispatch.md](references/dispatch.md); no other subagent spawns.
 
 Adapted from mattpocock/skills (`implement`) and obra/superpowers
 (`executing-plans`), MIT.

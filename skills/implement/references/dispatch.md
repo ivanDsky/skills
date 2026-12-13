@@ -48,4 +48,4 @@ Hard rules (a guard hook blocks or warns on the bash ones):
 - Deviation: `Ruling: <what> — <why> — <cost if wrong>`
 - Default taken: `assumed: Qn — <default>` (details in decisions.md)
 - Root cause before a fix-of-fix: `root-cause: <slice> — <cause>`
-- Deferred finding: `deferred: <concern> (from the range review)`
+- Deferred finding: `deferred: <concern> (mirrors review.md ## Deferred)`

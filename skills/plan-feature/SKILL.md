@@ -192,7 +192,7 @@ become decisions; the blind range review grades the build against them.
    --epic <slug> --body-file <draft>`
    (`work-tickets`/references/backlog.md). The owner ticks boxes in plan.md;
    the issue moves with the feature. Prototype runs carry the `deploy:` flag
-   in the body. Hardening or follow-up bugs file with `--type bug`.
+   in the body. Follow-up bugs file with `--type bug`.
 2. Write the first `resume.md` and launch the owner per
    `start`/references/lifecycle.md § Owner launch. Owners never ask the user;
    open decisions come back through decisions.md at the check session.

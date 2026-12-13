@@ -26,7 +26,8 @@ session only.
   At most 1 at once.
 - **Helpers** (owner or worker spawns, fresh context): `scout`/research
   (`fan-out-research`), the blind range review (`review-change`), the
-  teardown architect (`assess-teardown`). Nothing else spawns.
+  teardown architect (`assess-teardown`), one `open`-tier design question
+  (`effort-mapping.md`). Nothing else spawns.
 - Quick task, quick prototype, bug diagnosis, no plan: the orchestrator runs
   it directly, no owner.
 

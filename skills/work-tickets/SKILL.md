@@ -84,9 +84,8 @@ One ticket at a time, in claim order (priority first), each through
 `implement`'s slice loop (§ 2) in this same context, ledger
 `.scratch/backlog-$ME/ledger.md`. No per-ticket subagents. Delivery is
 always one ticket = one PR off fresh `origin/main`, whatever the run default: merged dark behind its flag, or live when it is a pure bug fix.
-Who merges is `ship-to-trunk` § Merge authority, never a rule of this skill:
-with the consent line, the agent merges on a green gate plus a clean fast
-review. The gate is the required PR check, or under `pr-check: none` the
+Who merges is `ship-to-trunk` § Merge authority, never a rule of this skill.
+The gate is the required PR check, or under `pr-check: none` the
 lane's local check (affected tests, or the suite) on the branch rebased onto fresh `origin/main`. Only a missing
 consent line, a live change (invariant 7) or a release PR waits for the user.
 
@@ -99,8 +98,7 @@ Per ticket, before coding, note the plan from the ticket
 
 A `bug` ticket starts with `diagnose-bug`'s evidence ladder in this context,
 minus its question batch: the ticket's repro steps stand in for the answers.
-A fix for something that was itself a fix trips `diagnose-bug`'s fix-of-fix
-tripwire: root-cause note before code.
+`diagnose-bug` § 0 Fix-of-fix tripwire applies before any code.
 
 **Device-tuned bugs** (the fix depends on how it feels or looks on one
 particular device: haptics, timing, rendering on a given model) iterate on
@@ -113,9 +111,12 @@ check:
 2. Run directly by the user: ask through the ask tool (Claude Code:
    `AskUserQuestion`; `start` § Waiting on the user); work the pack's other
    tickets first so the wait costs nothing. Launched by the orchestrator: no
-   ask; the ticket goes `needs-check` with a note naming the APK and what to
-   feel, the orchestrator relays the user's words later, and the pack moves
-   on.
+   ask; the ticket goes `ready-for-human` with a note naming the APK, the
+   branch and what to feel (not `needs-check`: that state means merged, and
+   the check batch builds from main). The orchestrator hands the user that
+   APK, and the user's words come back as `ready-for-agent` with the branch
+   named in the note; whoever claims it next resumes on that branch. The
+   pack moves on.
 3. Not right yet: another round on the same branch with the user's words.
    Confirmed: finish the gates and push, and the ticket enters the lane as
    usual.

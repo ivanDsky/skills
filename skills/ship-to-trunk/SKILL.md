@@ -129,7 +129,7 @@ main below).
    merged", not "parents done").
 3. **User-check**: debug build from `main` with the flag forced on, after
    the last feature slice merged and the range review (step 4) is clean.
-   Fast fixes and hardening tickets are new slices.
+   Check-round fixes are new slices.
 4. **Range review** over the feature's merged range
    (`git diff <base>..origin/main` scoped to the feature's PRs): the one
    blind dual-verdict review at the run's review tier
@@ -158,8 +158,7 @@ main below).
    (Recommended)` / `No`; only an explicit Yes to that question merges,
    never silence, "looks good" on the check or a reply to another
    question. No, or no answer, leaves it enqueued `--no-merge`. Record the
-   answer on the release ticket. No ask tool in the asking session → the
-   same question goes in an `OWNER:` line, relayed verbatim. On Yes it
+   answer on the release ticket. On Yes it
    merges as a `waiting_user` PR (`references/merge-loop.md`; ledger
    `release: <X.Y.Z> approved by user <date> (PR #<n>)`). A red suite drops
    the failing flag's removal commit for a one-line release-default-on flip:

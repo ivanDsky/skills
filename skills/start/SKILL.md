@@ -315,7 +315,7 @@ a fresh context. Agents and models per hat: references/effort-mapping.md,
 | support | `android-env` | first Android command of a session fails, or before the first build/device action (bootstrap checklist) |
 | support | `web-env` | first web/Node command of a session fails, or before the first dev-server/build action (bootstrap checklist) |
 | support | `svelte-kit3` | writing or editing `.svelte`, `.svelte.ts`, `+page`/`+layout`/`+server` files, vite config or `package.json` imports in a SvelteKit 3 project |
-| support | `deploy-cloudflare` | `wrangler.jsonc`, D1, rate limits, Turnstile, Worker secrets or any Cloudflare deploy; a public deploy needs the owner's explicit go in the session |
+| support | `deploy-cloudflare` | `wrangler.jsonc`, D1, rate limits, Turnstile, Worker secrets or any Cloudflare deploy; a public deploy needs the user's explicit go in the session |
 | support | `adopt-tool` | a new tool/capability is being adopted into the workflow |
 | plan/review | `senior-ux` | UI/UX design or review work — evaluation framework, A/B-on-hardware, tokens-with-floors method |
 | always-on | `senior-dev` | every coding session — judgment defaults alongside the stage skills |

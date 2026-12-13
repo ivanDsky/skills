@@ -105,8 +105,8 @@ scratch lab on 2026-11-23; untested parts are marked `[unverified]` there.
   - Web: `eslint.config.*`, `tools/eslint/**`, `.dependency-cruiser.*`,
     `eslint-suppressions.json`, `tools/e2e-budget.sh`, the CI growth check.
 
-  Needing a change is NEEDS_CONTEXT or a `Ruling:` the controller or user
-  signs.
+  Needing a change is a `Pn` entry in decisions.md (`start`/references/
+  lifecycle.md § AFK rules).
 - A new file lands with its responsibility in the ticket's file map. The
   split is by responsibility, not by line count — a file shredded into
   fragments to dodge a cap (`utils2`, `part2`) is a worse failure than the one
