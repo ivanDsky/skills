@@ -59,7 +59,12 @@ For each unchecked `S<n>` in order (the walking skeleton first):
 3. **Knowledge**, only what the slice names:
    - UI: `preview-compose` before any composable; method `senior-ux`;
      taste `emil-design-eng`, `ui-ux-pro-max`, `apple-design`; motion named
-     via `animation-vocabulary`. Reusable composables follow
+     via `animation-vocabulary`. Interaction decisions default to the
+     reference-app behavior (`senior-ux`/references/interaction-details.md):
+     a reversible one is a `Qn` entry citing 2 apps. A property only feel
+     can judge (hover, haptics, motion curve, swipe friction) ships as 2–3
+     variants behind a live switch or bench in the gallery or playground
+     (`prototype` § 2, `wire-dev-settings`), never one guessed value. Reusable composables follow
      `micro-architecture`/references/ui-components.md. With a plan Contract
      and references: read `acceptance.md` and `motion.md`, open every
      reference PNG, match them; no taste calls (nearest contract ruling or
@@ -76,7 +81,10 @@ For each unchecked `S<n>` in order (the walking skeleton first):
    (`review-change`/references/render-matrix.md: 360dp phone + a tablet,
    light + dark, font scale 1.3, long strings) into
    `.scratch/<slug>/renders/<S<n>>/`, read the captures yourself, fix what
-   you see. Captures are never committed and are not golden images.
+   you see. Captures are never committed and are not golden images. While
+   iterating, render only the touched pages with the project's page filter
+   (`render-matrix.md` § Page filter); the full matrix runs once before the
+   slice merges.
 5. **Verification stops at the device-free rung** (`tdd`/references/
    android-testing.md ≤3): unit tests and JVM captures. No emulator, no
    device, no tapping through screens. A flow you would verify by hand
@@ -86,7 +94,8 @@ For each unchecked `S<n>` in order (the walking skeleton first):
 6. **Scope-creep check inline**: the moment the diff touches files the
    slice's `files:` scope never named, apply `scope-creep-detector`
    (keep / split / justify).
-7. **Land** through the lane, never by hand: merge authority is
+7. **Land** through the lane, never by hand (branch, commit subject and PR
+   title follow the Names rule, `skill://implement/references/hard-rules.md`): merge authority is
    `ship-to-trunk` § Merge authority. Dark and no-behavior slices merge on
    green through `merge_lane.py`; a release PR, a live change (migrations,
    persisted formats, manifest/permissions, dependency bumps) or a flag flip
@@ -110,7 +119,9 @@ plan.md (never silently), continue.
 ## 3. After the last slice
 
 1. Mechanical gates for the range: lint, `structure:`, affected tests, render
-   matrix for UI (`review-change` fast tier).
+   matrix for UI (`review-change` fast tier), and the interaction-details
+   self-check for UI (`senior-ux`/references/interaction-details.md), run
+   before any check build.
 2. Unless the effort level is fast, dispatch review-change's ONE blind
    dual-verdict range review over the whole feature range (fresh context,
    no chat history, reads `plan.md`, the range diff and the render captures;
@@ -118,7 +129,10 @@ plan.md (never silently), continue.
 3. Fix findings yourself: `review-change`/references/fix-loop.md § Fix
    round. Critical and Important are fixed; Minor go on `review.md`'s
    `## Deferred` list (`review-change`).
-4. Overwrite `resume.md`, then report (≤10 lines): `ready for check` or
+4. Re-measure the budgets (`init-profile`/references/budgets.md
+   § Re-measure): update `docs/engineering.md` § Budgets and file one rework
+   ticket when any row reaches 80%. No `build budget:` in PROFILE → skip.
+5. Overwrite `resume.md`, then report (≤10 lines): `ready for check` or
    `blocked`; PRs landed; the decisions-log summary (Q and P ids);
    device-only items. Then stop: the orchestrator runs the check session.
 

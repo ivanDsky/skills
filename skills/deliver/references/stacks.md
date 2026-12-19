@@ -24,24 +24,25 @@ Missing → `gh extension install github/gh-stack`.
 ## Create (implement, before the first commit)
 
 ```bash
-gh stack init <slug>/01-<ticket>        # creates (or adopts) the bottom branch; enables rerere
+gh stack init <type>/<feature>-<short>   # creates (or adopts) the bottom branch; enables rerere
 # ... commit ticket 01 ...
-gh stack add <slug>/02-<ticket>         # run from the top branch; -Am "msg" commits first
+gh stack add <type>/<feature>-<next>    # run from the top branch; -Am "msg" commits first
 ```
 
-The build-identity slug becomes the last branch segment (`01-<ticket>`), so
+Names follow the Names rule (`skill://implement/references/hard-rules.md`); the layer order lives in the
+stack, not the name. The last branch segment is the build-identity slug, so
 each layer's installs get their own name.
 
 A run that already landed on one branch: cut a branch at each ticket's last
-commit (`git branch <slug>/0N-<ticket> <sha>`), then `gh stack init
-<slug>/01-… <slug>/02-… …` adopts them in order.
+commit (`git branch <type>/<feature>-<short> <sha>`), then `gh stack init
+<bottom-branch> <next-branch> …` adopts them in order.
 
 ## Fix a lower layer
 
 A fix goes into the layer that owns the code — never a new layer or PR:
 
 ```bash
-gh stack checkout <slug>/01-<ticket>    # or a PR number
+gh stack checkout <bottom-branch>        # or a PR number
 # ... commit the fix ...
 gh stack rebase --upstack               # replays every layer above
 gh stack push                           # --force-with-lease for all layers

@@ -12,7 +12,10 @@
     "I overturn Q2 and the header is too big — relay my feedback word for word to the same owner",
     "My check feedback was small fixes only, 60 changed lines — run the mechanical gates and the tripwire, no new blind review",
     "You installed the check build on my Pixel over adb instead of the tablet — send me the build over Taildrop",
-    "The gate says EN and UK screenshots are byte-identical — is that blocking before you send me the check build?"
+    "The gate says EN and UK screenshots are byte-identical — is that blocking before you send me the check build?",
+    "Smoke the check build on the desktop run before sending the form — every page the verify steps name must open and scroll; don't touch my phone",
+    "The check form lists review findings as bare summaries and I don't get 3, 4 and 7 — show each with a before and after from the code",
+    "User feedback F1 clashes with review finding F1 — namespace the ids as uc<round>-F<n> and review-F<n> from the first round"
   ],
   "negative": [
     {
@@ -38,6 +41,14 @@
     {
       "prompt": "Publish the review artifacts as a site on localhost so I can browse the screenshots",
       "owner": "review-site"
+    },
+    {
+      "prompt": "Run the app on my tablet over adb and see whether the sidebar scrolls",
+      "owner": "deploy-tailscale"
+    },
+    {
+      "prompt": "Review the diff for architecture problems before I try it",
+      "owner": "review-change"
     }
   ]
 }

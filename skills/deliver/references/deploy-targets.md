@@ -11,6 +11,28 @@ host, port) — ask or leave the target undeployed.
   written; never guess a variant.
 - Capture output to `.scratch/<slug>/deploy-local.log`.
 - Evidence: the command output plus the URL or port the app serves on.
+- **Desktop JVM on macOS needing a permission** (Compose Desktop; Input
+  Monitoring, Accessibility, camera, microphone, screen recording — macOS
+  TCC): the `local:` command runs the packaged app, never `gradlew run`. The
+  JVM of `run` is a child of the detached Gradle daemon, so it never inherits
+  the grant of the terminal or host app and no prompt appears.
+  1. Build with `./gradlew :<module>:createDistributable` and open
+     `<module>/build/compose/binaries/main/app/<name>.app`; the grant belongs
+     to that bundle id.
+  2. Sign it with a stable local code-signing identity (a self-signed
+     "Code Signing" certificate in the login keychain, set once as the
+     Compose `macOS.signing` identity or applied with `codesign --force
+     --deep --sign "<identity>"`). An ad-hoc signature makes TCC key the grant
+     by the binary's cdhash, so every rebuild loses it. `codesign -dv` must
+     show the identity as `Authority`, not `Signature=adhoc`.
+  3. The app carries a request button: it calls the permission API (Input
+     Monitoring: `IOHIDRequestAccess`, state via `IOHIDCheckAccess`) and
+     opens the pane (`x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent`;
+     `Privacy_Accessibility`, `Privacy_Camera`, `Privacy_Microphone` for the
+     others). A stale grant: `tccutil reset <service> <bundle id>`, then
+     grant again.
+  4. Record the bundle id and the identity name in PROFILE `## Environment
+     facts`.
 
 ## firebase (web targets: hosting, functions, rules)
 

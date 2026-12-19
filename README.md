@@ -108,6 +108,10 @@ self-sufficient — no other skills need to be installed.
 
 - **Global user layer** (`~/.agents/AGENTS.md`): preferred stack, default
   platform, UI taste, hard style rules — written once, checked by `init-profile`.
+  One optional line sets the delivery default per kind of project, which
+  `init-profile` question 9 pre-selects:
+  `- delivery: trunk-local for pet projects` (`default`, `trunk` or
+  `trunk-local`).
 - **Project** (`PROFILE.md` + `docs/agents/*.md`): deltas only — deploy
   targets, testing style, effort default, tracker config.
 - **Feedback loop**: corrections end with `Save this? [p]roject config |
@@ -184,7 +188,7 @@ lets the call run and adds a notice to the agent's context.
 
 | Hook | Blocks | Warns |
 |---|---|---|
-| `hooks/pre/worker-guard.ts` | `pkill`/`killall` of Gradle/Java/Kotlin/build-slot, `gradlew --stop`, `rm` or `find -delete` of `~/.gradle`, `~/Library`, `~/.android` or an ancestor, force-push to `main`/`master` (`--force*`, `-f`, `+main` refspecs) | `git add -A`/`--all`/`.`, any `yes` pipe (use the command's `--yes`/`-y` flag) |
+| `hooks/pre/worker-guard.ts` | `pkill`/`killall` of Gradle/Java/Kotlin/build-slot, `gradlew --stop`, `rm` or `find -delete` of `~/.gradle`, `~/Library`, `~/.android` or an ancestor, force-push to `main`/`master` (`--force*`, `-f`, `+main` refspecs) | `git add -A`/`--all`/`.`, any `yes` pipe (use the command's `--yes`/`-y` flag), a commit subject, PR title or new branch name that breaks the Names rule (`type(module): what changed`, `<type>/<feature>-<short>`) |
 | `hooks/pre/tailnet-leak-guard.ts` | a `git push` whose added lines carry a Tailscale address (100.64.0.0/10) or a `*.ts.net` name | the same on `git commit`; device data belongs in the gitignored `PROFILE.local.md` (deploy-tailscale § 2) |
 | `hooks/pre/apk-ship-guard.ts` | — | raw Taildrop copies and `adb install` of APKs without a canonical build-identity name (deliver); real command positions only, never prose or heredocs |
 | `hooks/pre/build-queue.ts` | — | rewrites agent `gradlew` and `ship_apk.py` calls, and `bash <abs path>.sh` scripts that run gradlew, through `~/.local/bin/build-slot` (a machine-wide build queue outside this repo; without it the hook does nothing) |

@@ -235,7 +235,7 @@ function gitSubcommand(args: string[]): { sub: string; rest: string[] } | undefi
 	return undefined;
 }
 
-export type Rule = "kill" | "gradle-stop" | "git-add" | "rm-cache" | "yes-pipe" | "force-push";
+export type Rule = "kill" | "gradle-stop" | "git-add" | "rm-cache" | "yes-pipe" | "force-push" | "naming";
 export interface Violation {
 	rule: Rule;
 	level: "block" | "warn";
@@ -250,7 +250,48 @@ export const LEVEL: Record<Rule, Violation["level"]> = {
 	"force-push": "block",
 	"git-add": "warn",
 	"yes-pipe": "warn",
+	naming: "warn",
 };
+
+const NAME_TYPES = "feat|fix|refactor|build|test|docs|chore";
+const SUBJECT = new RegExp(`^(?:${NAME_TYPES})\\(([a-z0-9][a-z0-9._/-]*)\\): [^A-Z\\s].*[^.\\s]$`);
+const ID_MODULE = /(?:^|-)f\d+$|^s\d+$|^uc\d|^review-|^#?\d+$/;
+const BRANCH = new RegExp(`^(?:${NAME_TYPES})/[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)+$`);
+const SUBJECT_EXEMPT = /^(?:Merge |Revert |fixup! |squash! )/;
+
+/** True when a commit subject or PR title breaks `type(module): what changed` (hard-rules.md). */
+export function badSubject(text: string): boolean {
+	const subject = text.split("\n")[0];
+	if (!subject || subject.includes("$(") || SUBJECT_EXEMPT.test(subject)) return false;
+	const m = SUBJECT.exec(subject);
+	return !m || subject.length > 72 || ID_MODULE.test(m[1]);
+}
+
+/** True when a new branch name is not `<type>/<feature>-<short>` without numbers. */
+export function badBranch(name: string): boolean {
+	return !!name && !name.startsWith("$") && !BRANCH.test(name);
+}
+
+/** Values of `--long V`, `--long=V`, `-s V` and a short flag ending a cluster (`-am V`). */
+function optionValues(args: string[], longs: string[], shorts: string[]): string[] {
+	const out: string[] = [];
+	for (let k = 0; k < args.length; k++) {
+		const a = args[k];
+		if (a === "--") break;
+		const eq = longs.find(l => a.startsWith(`${l}=`));
+		if (eq) out.push(a.slice(eq.length + 1));
+		else if (longs.includes(a) || shorts.some(c => a === `-${c}` || (/^-[a-zA-Z]+$/.test(a) && a.endsWith(c)))) {
+			if (k + 1 < args.length) out.push(args[++k]);
+		}
+	}
+	return out;
+}
+
+function createdBranches(sub: string, rest: string[]): string[] {
+	if (sub === "checkout" || (sub === "worktree" && rest[0] === "add")) return optionValues(rest, [], ["b", "B"]);
+	if (sub === "switch") return optionValues(rest, [], ["c", "C"]);
+	return [];
+}
 
 const PUSH_OPTS_WITH_VALUE = new Set(["--repo", "-o", "--push-option", "--receive-pack", "--exec", "--signed"]);
 const PROTECTED_BRANCH = /^(?:main|master)$/;
@@ -323,6 +364,13 @@ const REASONS: Record<Rule, string> = {
 		"stop only processes you started, by pid. See skill://implement/references/hard-rules.md.",
 };
 
+REASONS.naming =
+	"worker-guard (warning, the call ran): a commit subject or PR title is `type(module): what changed` " +
+	"(type feat|fix|refactor|build|test|docs|chore; module = the code area, never a feedback or review id; imperative, " +
+	"lowercase after the colon, no trailing period, at most 72 chars), a branch is `<type>/<feature>-<short>` with no numbers; " +
+	"feedback and ticket ids go in a body trailer `Refs: uc2-F11, review-F4, #2`. Amend the subject or rename the branch before pushing. " +
+	"See skill://implement/references/hard-rules.md.";
+
 export function findViolations(command: string, branchOf?: (dir?: string) => string | undefined): Violation[] {
 	const found = new Set<Rule>();
 	const cmds = commandsOf(command);
@@ -344,6 +392,18 @@ export function findViolations(command: string, branchOf?: (dir?: string) => str
 				) || operands(git.rest).some(a => a === "." || a === "./" || a === ":/");
 				if (blind) found.add("git-add");
 			}
+		}
+		if (name === "git") {
+			const git = gitSubcommand(args);
+			if (git && git.sub === "commit") {
+				const first = optionValues(git.rest, ["--message"], ["m"])[0];
+				if (first !== undefined && badSubject(first)) found.add("naming");
+			}
+			if (git && createdBranches(git.sub, git.rest).some(badBranch)) found.add("naming");
+		}
+		if (name === "gh" && args[0] === "pr" && args[1] === "create") {
+			const title = optionValues(args.slice(2), ["--title"], ["t"])[0];
+			if (title !== undefined && badSubject(title)) found.add("naming");
 		}
 		if (name === "rm" || name === "unlink" || name === "trash") {
 			if (operands(args).some(a => isProtectedPath(a))) found.add("rm-cache");

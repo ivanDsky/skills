@@ -7,7 +7,13 @@
     "Run implement on slice S3 and keep the ledger current",
     "Build the UI slices of the plan — they carry a Contract and reference PNGs, so match each screen to its reference without asking me about design",
     "You're the feature owner for the export plan; I'm going offline, so log any open decision with a default instead of asking me",
-    "Land the slices one by one; last time owners kept cancelling their builds because a build-slot prefix showed up in their gradlew calls"
+    "Land the slices one by one; last time owners kept cancelling their builds because a build-slot prefix showed up in their gradlew calls",
+    "Iterate on the touched gallery pages only with a page filter and render the full matrix once before merge",
+    "Renders now take 60% of each slice and the project has no page filter — file a ticket for the filter, early settle and parallel pages",
+    "The feature is done: re-measure the build, suite and render budgets and update the Budgets table",
+    "Hover and haptics can't be judged from a render: ship them as variants behind a live switch so I pick by feel",
+    "Check the interaction details (focus only on keyboard, menu at the pointer, hover visible, arrow cursor) before the check build and cite two reference apps for each interaction call",
+    "Your commit subjects mix `todo-row S10:` and `fix(uc2-F7):` — use the type(module): what changed form and put the ids in a Refs trailer"
   ],
   "negative": [
     {
@@ -29,6 +35,10 @@
     {
       "prompt": "Fix the null deref in the parser — smallest change that works",
       "owner": "ponytail"
+    },
+    {
+      "prompt": "Set up budgets for this project in one batch with recommended defaults",
+      "owner": "init-profile"
     }
   ]
 }

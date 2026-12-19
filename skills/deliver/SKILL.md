@@ -70,9 +70,8 @@ passed; this stage adds no code.
      install count, `main.<n>` on main; `--slug S` overrides the slug), so
      no two installs ever share a name. Gradle wiring missing (the script
      refuses on a version mismatch) → stop and ask for it to land on main
-     first; never add it in a worktree. Trunk worktree branches
-     `<slug>/<NN>-<ticket>` keep that shape: the last segment is the
-     build-identity slug.
+     first; never add it in a worktree. Branches are named per the Names rule
+     (`skill://implement/references/hard-rules.md`): the last segment is the build-identity slug.
    - A UI change ships no APK before `user-check`'s visual gate passed
      (`user-check`/references/visual-gate.md); a failing gate stops here.
    - A failed build stops everything — a deploy never starts on a red
@@ -93,8 +92,10 @@ passed; this stage adds no code.
    build -> `deploy-firebase` (test users, tester groups, APK/AAB
    distribution); `tailscale` target -> `deploy-tailscale` (device
    registry + APK sharing). Everything else follows the checklist in
-   [Deploy targets](references/deploy-targets.md) (local run, web hosting,
-   `web-preview`: a tailnet-only build for the user to try; never public).
+   [Deploy targets](references/deploy-targets.md) (local run, including the
+   packaged, stably signed `.app` for a macOS permission feature, never
+   `gradlew run`; web hosting; `web-preview`: a tailnet-only build for the
+   user to try; never public).
    Decision rules:
    - Target CLI missing or not logged in → stop with the install pointer
      from the checklist. Never improvise a deploy path or swap in another

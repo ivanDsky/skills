@@ -54,6 +54,13 @@ anti-patterns); subagents get them via the brief's checklist.
 - **Design question** → `senior-ux` method, 2-3 structurally different
   variants on a compact bottom switcher with a state row; contrast, targets
   and motion measured, not eyeballed.
+- **Feel-only property** (hover, haptics, motion curve, swipe friction; a
+  render cannot judge it) → 2-3 variants behind a live switch or bench, never
+  one guessed value: on a page, the variant switcher; in the app, a
+  gallery page or `wire-dev-settings` playground with the same switch (a
+  haptics bench lists the waveform ids and an intensity control), so the user
+  picks by feel on the real device and the losers are deleted. Example: hover
+  A/B/C on "Row on Mac".
 - **Logic question** → a button per event, guided scenarios, the full state
   rendered after every action.
 

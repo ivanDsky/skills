@@ -49,6 +49,10 @@ format. Never write project facts there. The project `PROFILE.md` holds only
 deltas: deploy targets, testing style, effort default, and a platform override
 only when the project differs from the user default. Precedence everywhere:
 session override > project config > global layer > skill body > skill defaults.
+An optional delivery default lives there as one line,
+`- delivery: <default|trunk|trunk-local> for <project kind>` (e.g.
+`- delivery: trunk-local for pet projects`); question 9 pre-selects from the
+line that fits the project. Read it, never write it unless the user asks.
 
 ## 3. Ask ONE batch (intake style)
 
@@ -83,7 +87,7 @@ answer.
    yes; it adds dev dependencies and config. `yes` records the command under
    Testing style after `structure-checks` setup runs; `no` records
    `structure: none`.
-9. Development style: `default | trunk`.
+9. Development style: `default | trunk | trunk-local`.
    - `default`: each run lands as one PR from its run branch, or a
      `gh stack` for big runs, merged after user-check and review. Records
      `changes: pr`.
@@ -92,17 +96,28 @@ answer.
      by one release PR (`ship-to-trunk`). Records `changes: trunk` plus the
      consent line `merge dark slices on green`; `trunk-ask` records trunk
      without it, so every PR waits for the user.
-   - `trunk-local` (typed answer, never recommended): trunk with no PR CI —
-     CI runs on main only, after each merge. Records `changes: trunk`,
-     `pr-check: none` with the local suite command in its comment, and the
-     consent line `merge dark slices on green` worded "on green LOCAL suite
-     (rebased onto fresh origin/main) + clean fast review; a red main stops
-     merges". Offer it only when the user says PRs run no CI by design.
-   - Recommend `trunk` when the repo already has a PR check that main
-     requires; otherwise recommend `default`, and say that trunk's first
-     run will start with the check-setup ticket.
+   - `trunk-local`: trunk with local checks on the dev machine and no PR CI:
+     the merge gate is the local suite on the branch rebased onto fresh
+     `origin/main`. Records `changes: trunk`, `pr-check: none`,
+     `main-check: local` with `main-check-cmd:` (the full check command), and
+     the consent line `merge dark slices on green` worded "on green LOCAL
+     suite (rebased onto fresh origin/main) + clean fast review; a red main
+     stops merges".
+   - Recommend, first match wins: the global layer's `delivery:` line for
+     this kind of project (step 2); `trunk-local` when the project is solo
+     (one committer, no collaborators on the remote) or a pet project and
+     has no PR check that main requires; `trunk` when the repo already has
+     such a check; else `default` (trunk's first run starts with the
+     check-setup ticket).
    - `main` (straight to the default branch) and `ask` (start asks every
      run) stay available as typed answers.
+10. Budgets: one question, `yes` accepts the recommended defaults (build ≤ 3
+    min per slice, thinking/coding ≥ 60–70% of slice time, whole suite <
+    60 s, full render matrix ≤ 30 s, one page render ≤ 5 s; the render rows
+    only for projects with captures); rule: at 80% of a budget rework the
+    slow part, never raise the limit. Writes the PROFILE `build budget:` line
+    and a `docs/engineering.md` § Budgets table
+    ([references/budgets.md](references/budgets.md)).
 
 Send the batch and stop. Never a second batch.
 
@@ -144,7 +159,7 @@ Send the batch and stop. Never a second batch.
 
 ## Delivery
 - changes: pr               # from question 9 (development style): pr (= default) | trunk (small PRs into main, ship-to-trunk) | main | ask (start asks each run)
-# - pr-check: none   # written only on a `trunk-local` answer: merge gate is local: `<suite>` green on the PR branch rebased onto fresh origin/main; CI on main only. Absent (default) → trunk waits on main's required PR check
+# - pr-check: none   # written on a `trunk-local` answer: merge gate is local: `<suite>` green on the PR branch rebased onto fresh origin/main; CI on main only. Absent (default) → trunk waits on main's required PR check
 # - main-check: <workflow file> | local   # optional, `pr-check: none` only: main's post-merge workflow watched by ship-to-trunk's main_health.py; absent → the `release:` workflow. `local` for a project with GitHub Actions off: the machine runs `main-check-cmd:` on each new origin/main tip and records main green or red
 # - main-check-cmd: `<full check command>`   # `main-check: local` only: the project's full check, run by the ship-to-trunk watcher after each merge (it installs what it needs; log in `<git-common-dir>/agent-builds/main-check-<sha7>.log`); lane batches keep running only `affected-check:`
 # - e2e: <command>   # when: <module globs, comma-separated>; optional, `pr-check: none` only: a slow end-to-end tier the ship-to-trunk lane appends to a batch's suite only when the batch touches a matching module or the shared build setup; `none`/`off` or absent → never
@@ -177,6 +192,7 @@ Send the batch and stop. Never a second batch.
 - approach: tdd-fakes        # tdd-fakes | tdd-real | smoke-only
 - seams: <where tests attach>
 - structure: <command | none>  # Gradle task or lint script running the structure-checks suite; set by structure-checks setup
+- build budget: <one line>     # from question 10, text in references/budgets.md; the table lives in docs/engineering.md § Budgets
 ```
 
 The four contract sections are Care-axes, Effort, Deploy targets, Testing
@@ -189,13 +205,13 @@ also lands the one-time Gradle wiring from
 `-PagentVersionCode`/`-PagentVersionName`), so worktrees never edit build
 files; `## Review site` is seeded
 (`ask`) so each run can opt into the localhost review dashboard; `##
-Delivery` is written from question 9 (`default` → `pr`, `trunk` → `trunk`;
-`ask` only when the user typed it), so start never has to ask a decided
+Delivery` is written from question 9 (`default` → `pr`, `trunk` and `trunk-local` →
+`trunk`; `ask` only when the user typed it), so start never has to ask a decided
 project PR-vs-trunk; `## Consent
 ledger` is seeded with the defaults above (merge-to-main after green review
 is the standard stop point — the agent never infers consent from silence;
 the `merge dark slices on green` line is written only on a `trunk` or
-`trunk-local` answer; `pr-check: none` only on `trunk-local`)
+`trunk-local` answer; `pr-check: none`, `main-check: local` and `main-check-cmd:` only on `trunk-local`)
 and `## Environment facts` is seeded empty so one-time facts (device
 topology, LAN exposure, naming) are captured instead of re-derived every
 session; missing
@@ -230,8 +246,9 @@ Existing PROFILE.md → show the proposed edits as a diff and apply only
 accepted lines; never overwrite care-axes silently. Missing pieces elsewhere —
 global layer, entry line, `.scratch/` — get one offer each. Nothing to change
 → say so in one line. A PROFILE with `changes: ask` or no `## Delivery`
-section gets question 9 offered once (development style); the answer is
-written back as a diff line like any other edit.
+section gets question 9 offered once (development style), and one without
+`build budget:` gets question 10; each answer is written back as a diff line
+like any other edit.
 
 ## Decision rules
 

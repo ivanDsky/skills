@@ -115,11 +115,11 @@ const ALLOWED: string[] = [
 	"git add -u",
 	"git add -p app/src/Main.kt",
 	"git status --short && git diff --stat",
-	"git commit -a -m 'fix'",
+	"git commit -a -m 'fix(app): rename the done button'",
 	"git -C /tmp/wt add src/a.kt",
 	// forbidden text only quoted, echoed, in a message, comment or heredoc
-	`git commit -m "never run git add -A; pkill gradle is banned"`,
-	"git commit -m 'document gradlew --stop and rm -rf ~/.gradle rules'",
+	`git commit -m "docs(rules): ban git add -A and pkill gradle"`,
+	"git commit -m 'docs(rules): document gradlew --stop and rm -rf ~/.gradle rules'",
 	'echo "git add -A"',
 	"echo pkill java > /tmp/note.txt",
 	"grep -n 'git add -A' docs/rules.md",
@@ -155,7 +155,7 @@ const ALLOWED: string[] = [
 	"npm init -y",
 	"apt-get install --yes foo",
 	'echo "yes | sdkmanager --licenses"',
-	"git commit -m 'never run yes | cmd'",
+	"git commit -m 'docs(rules): never run yes | cmd'",
 	"printf 'y\\n' | sdkmanager --licenses",
 	"pgrep -x yes",
 ];
@@ -193,6 +193,64 @@ describe("rule levels", () => {
 	test("blind staging and yes only warn", () => {
 		expect(level("git add -A")).toEqual({ "git-add": "warn" });
 		expect(level("yes | sdkmanager --licenses")).toEqual({ "yes-pipe": "warn" });
+	});
+});
+
+// Commit subjects, PR titles and new branch names: `type(module): what`, `<type>/<feature>-<short>`.
+const NAMING_BAD = [
+	'git commit -m "todo-row S10: add the row"',
+	'git commit -m "Localize gallery samples"',
+	'git commit -m "fix(uc2-F7): roll the date"',
+	'git commit -m "fix(F2): roll the date"',
+	'git commit -m "fix(review-F4): clamp the title"',
+	'git commit -m "feat(todorow): Add the row"',
+	'git commit -m "feat(todorow): add the row."',
+	'git commit -m "feat: add the row"',
+	'git commit -m "wip(todorow): add the row"',
+	`git commit -m "feat(todorow): ${"x".repeat(70)}"`,
+	'git commit -am "todo-row: tidy (review F1)"',
+	'git commit --message="tidy"',
+	'cd x && git commit -m "tidy"',
+	'gh pr create --title "todo-row S10: shots filter" --body-file b.md',
+	"gh pr create --title='Fix the date roll' --base main",
+	"gh pr create -t 'fix(uc2-F7): roll the date'",
+	"git checkout -b todo-row/22-shots-filter",
+	"git switch -c todo-row/22-uc2-mx-haptics",
+	"git worktree add -b fix/todo-row-22 ../wt origin/main",
+	"git worktree add -b feat/Row-Swipe ../wt origin/main",
+	"git checkout -b feature/swipe-detents",
+];
+const NAMING_OK = [
+	'git commit -m "feat(todorow): add the row swipe detents"',
+	'git commit -m "fix(gallery): keep the sidebar scrolling" -m "Refs: uc1-F2"',
+	'git commit -am "refactor(designsystem): split the chip file"',
+	'git commit --message="test(haptics): cover the waveform table"',
+	'gh pr create --title "build(gallery): filter renders by page" --body-file b.md',
+	"gh pr create --title='chore(deps): bump compose to 1.8' --base main",
+	'git commit -m "Merge branch main into fix/todo-row-date-roll"',
+	'git commit -m "$(cat <<EOF\nanything goes in a heredoc\nEOF\n)"',
+	"git commit -F msg.txt",
+	"git commit --amend --no-edit",
+	"git checkout -b fix/todo-row-date-roll",
+	"git switch -c feat/todo-row-swipe",
+	"git worktree add -b fix/todo-row-date-roll ../wt origin/main",
+	"git worktree add ../wt origin/main",
+	"git checkout main",
+	"git checkout -- src/a.kt",
+	"git push -u origin HEAD",
+];
+
+describe("naming rule", () => {
+	for (const command of NAMING_BAD) {
+		test(`warns: ${command}`, () => expect(findViolations(command).filter(v => v.rule === "naming").map(v => v.level)).toEqual(["warn"]));
+	}
+	for (const command of NAMING_OK) {
+		test(`allows: ${command}`, () => expect(rules(command)).not.toContain("naming"));
+	}
+	test("the notice names the format and the trailer", () => {
+		const reason = findViolations('git commit -m "tidy"')[0].reason;
+		expect(reason).toContain("type(module): what changed");
+		expect(reason).toContain("Refs:");
 	});
 });
 

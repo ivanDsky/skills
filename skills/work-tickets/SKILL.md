@@ -140,7 +140,7 @@ No ticket stays `claimed` once its outcome is known.
 | needs credentials, a device or a product decision | `set ID --state ready-for-human --note "<what and why>"` |
 | blocked, failed twice, or out of time | `unclaim ID --note "<what was tried, where it stopped>"` |
 
-GitHub backend: the PR body carries `Refs #N`. The ticket closes through
+Branch, commit subject and PR title follow the Names rule (`skill://implement/references/hard-rules.md`); the ticket id goes in the `Refs:` trailer, never the subject. GitHub backend: the PR body carries `Refs #N`. The ticket closes through
 `set`, never through the PR keyword, because a hands-on ticket stays open in
 `needs-check`.
 
