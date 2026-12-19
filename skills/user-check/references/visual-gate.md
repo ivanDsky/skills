@@ -37,15 +37,33 @@ offline, about a second. Inputs:
 Output: `<out>/index.html` (golden, reference and a pixel-diff image per
 pair; phone and tablet, light and dark grouped per screen and state), and the
 last stdout lines
-`visual-gate: N goldens, D duplicates, M missing reference, P pairs` plus the
-serve command. Exit 1 on a byte-identical duplicate or a pair whose golden is
-missing. A missing reference only counts into M; no contract, no `--pairs`.
+`visual-gate: N goldens, D duplicates (B blocking), M missing reference, P pairs`
+plus the serve command. Exit 1 on a blocking duplicate or a pair whose golden
+is missing. A missing reference only counts into M; no contract, no `--pairs`.
+
+Each `DUPLICATE [<kind>, blocking|info: <reason>]` line says how the two
+stems differ. Axis tokens: `light|dark` theme, phone/tablet tokens width,
+`mac|touch` density, `full|reduced` motion, `en|uk|…` locale.
+
+| Kind | Stems differ in | Verdict |
+|---|---|---|
+| `re-capture` | nothing; same file name in another directory (an earlier round) | info |
+| `locale` | the language token only | blocking: the language toggle was not applied |
+| `theme`, `width`, `density`, `motion` (joined with `+`) | those axis tokens only | blocking unless accepted |
+| `state` | anything else | blocking: two states render the same |
+
+`--accept-axis <axis>[:<screen-glob>]` (repeatable) accepts an axis duplicate
+the spec allows, for example `density:snackbar*` when the spec gives the
+snackbar no Mac/Touch difference. Every differing axis needs its own accept.
+Record each accept as a `Ruling:` line in the ledger.
 
 ## Read the gallery yourself
 
 Serve it per `review-site` § 3 (`--directory <out>`), then open the pages:
 
 1. Fix every blocking line (duplicates, missing goldens), rerun until exit 0.
+   A `locale` duplicate is a real finding (hardcoded copy, toggle not wired);
+   accept an axis only when the spec gives it no difference on that screen.
 2. Per screen: phone and tablet both present? Light and dark both? A
    one-form group is flagged; capture the missing one or say why not.
 3. Per pair: read the diff image. Red outside what the ticket changed is a

@@ -59,6 +59,7 @@ names — never enters a tracked file: a public repo publishes it. It lives in
 
    ```markdown
    - device: <machine-name> @ <tailscale-ip>  # verified YYYY-MM-DD
+   - adb: <serial-or-model>  # optional; only when the device has adb connected
    ```
 
    Future runs skip discovery and only grep. A new worktree has no copy of the

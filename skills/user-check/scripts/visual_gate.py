@@ -2,7 +2,8 @@
 """Visual gate: inspect changed golden PNGs before any APK leaves.
 
 Usage:
-    visual_gate.py --out <dir> [--pairs <tsv>] [--existing <dir> ...] <golden.png> ...
+    visual_gate.py --out <dir> [--pairs <tsv>] [--existing <dir> ...]
+                   [--accept-axis <axis>[:<screen-glob>] ...] <golden.png> ...
 
 Inputs
     golden.png    changed golden screenshots (e.g. `git diff --name-only
@@ -14,10 +15,22 @@ Inputs
     --existing D  extra directory of existing goldens to check duplicates
                   against; each changed golden's own directory (the same
                   test's other goldens, non-recursive) is always included.
+    --accept-axis A[:S]  accept duplicates that differ only along axis A
+                  (theme, width, density, motion, locale), for screens matching
+                  glob S (default every screen). Repeatable.
 
 Checks
     duplicates    byte-identical (md5) PNGs among the changed goldens and
-                  against existing goldens of the same test. Blocking.
+                  against existing goldens of the same test, classified by
+                  how their stems differ:
+                    re-capture  same file name in another directory (an
+                                earlier round): info, never blocking
+                    locale      stems differ only in the language token
+                                (en|uk|...): blocking, language toggle not applied
+                    theme|width|density|motion  differ only along those axes:
+                                blocking unless --accept-axis covers them
+                    state       any other difference (two states render the
+                                same): blocking
     pairs         golden vs reference side by side, plus a pixel-diff image
                   when the sizes match. A pair whose golden file is missing
                   is blocking; a missing or empty reference only counts.
@@ -33,11 +46,12 @@ Checks
 
 Output: <out>/index.html plus images, static and self-contained, served with
 review-site's serve command. Last stdout lines:
-    visual-gate: N goldens, D duplicates, M missing reference, P pairs
-Exit: 0 clean, 1 blocking (duplicates, or a declared pair's golden missing),
+    visual-gate: N goldens, D duplicates (B blocking), M missing reference, P pairs
+Exit: 0 clean, 1 blocking (a blocking duplicate, or a declared pair's golden missing),
 2 usage error. Python 3 stdlib only.
 """
 import argparse
+import fnmatch
 import hashlib
 import html
 import itertools
@@ -52,6 +66,15 @@ PNG_SIG = b"\x89PNG\r\n\x1a\n"
 PHONE = {"compact", "phone", "pixel"}
 TABLET = {"expanded", "medium", "tablet"}
 THEMES = {"light", "dark"}
+AXES = {
+    "theme": THEMES,
+    "width": PHONE | TABLET,
+    "density": {"mac", "touch"},
+    "motion": {"full", "reduced"},
+    "locale": {"en", "uk", "de", "fr", "es", "it", "pl", "pt", "ru", "cs", "nl", "sv", "tr",
+               "ar", "he", "ja", "ko", "zh"},
+}
+AXIS_OF = {t: axis for axis, tokens in AXES.items() for t in tokens}
 FRAME_RE = re.compile(r"(?:^|[-_])(?:frame[-_]?(\d+)|t(\d+)ms)(?=[-_]|$)")
 MAX_DIFF_PIXELS = 3_000_000
 THUMB_WIDTH = 480
@@ -280,6 +303,45 @@ def analyse(golden_args, pairs_tsv, existing_dirs):
     return order, duplicates, missing_golden, bad_refs
 
 
+def parse_accept(values):
+    """`axis[:screen-glob]` list → [(axis, glob)]; raises ValueError on an unknown axis."""
+    out = []
+    for v in values:
+        axis, _, glob = v.partition(":")
+        if axis not in AXES:
+            raise ValueError(f"--accept-axis {v!r}: axis must be one of {', '.join(AXES)}")
+        out.append((axis, glob or "*"))
+    return out
+
+
+def classify(files, accepts):
+    """One byte-identical group → (kind, blocking, label). kind: re-capture | state | axis names joined by '+'."""
+    reps = {}
+    for f in files:
+        reps.setdefault(f.name, f)
+    if len(reps) == 1:
+        return "re-capture", False, "same file name in another directory: a re-capture, not a finding"
+    toks = [re.split(r"[-_]+", p.stem.lower()) for p in reps.values()]
+    axes = set()
+    for a, b in itertools.combinations(toks, 2):
+        if len(a) != len(b):
+            return "state", True, "two states render the same"
+        for x, y in zip(a, b):
+            if x != y:
+                if x not in AXIS_OF or AXIS_OF[x] != AXIS_OF.get(y):
+                    return "state", True, "two states render the same"
+                axes.add(AXIS_OF[x])
+    if not axes:
+        return "state", True, "two states render the same"
+    screen = "-".join(t for t in toks[0] if t not in AXIS_OF)
+    kind = "+".join(sorted(axes))
+    if all(any(ax == axis and fnmatch.fnmatchcase(screen, glob) for ax, glob in accepts) for axis in axes):
+        return kind, False, f"accepted (--accept-axis) for screen {screen}"
+    if "locale" in axes:
+        return kind, True, "language toggle not applied"
+    return kind, True, f"identical across {kind}; fix the variant or --accept-axis {sorted(axes)[0]}:{screen}"
+
+
 # --------------------------------------------------------------------- html
 
 CSS = """
@@ -325,16 +387,24 @@ def build_gallery(out, order, duplicates, missing_golden, bad_refs, summary):
         groups.setdefault(e.key, []).append(e)
 
     body = []
-    blocking = bool(duplicates or missing_golden)
+    blocking_dups = [d for d in duplicates if d[2]]
+    other_dups = [d for d in duplicates if not d[2]]
+    blocking = bool(blocking_dups or missing_golden)
     body.append(f'<div class="banner {"bad" if blocking else "ok"}">'
                 f'{"BLOCKING — no APK until fixed. " if blocking else "No blocking findings. "}'
                 f'{html.escape(summary)}</div>')
-    if duplicates:
-        items = "".join("<li>" + " = ".join(f"<code>{html.escape(str(f))}</code>" for f in grp) + "</li>"
-                        for grp in duplicates)
-        body.append(f"<h2>Blocking: byte-identical goldens</h2><ul>{items}</ul>"
+
+    def dup_items(dups):
+        return "".join(f"<li><b>{html.escape(kind)}</b>: {html.escape(label)}<br>"
+                       + " = ".join(f"<code>{html.escape(str(f))}</code>" for f in grp) + "</li>"
+                       for grp, kind, _, label in dups)
+
+    if blocking_dups:
+        body.append(f"<h2>Blocking: byte-identical goldens</h2><ul>{dup_items(blocking_dups)}</ul>"
                     "<p class='meta'>Identical bytes mean one state was recorded twice or a "
                     "variant renders the same; fix the test so each golden shows its own state.</p>")
+    if other_dups:
+        body.append(f"<h2>Byte-identical, not blocking (re-captures, accepted axes)</h2><ul>{dup_items(other_dups)}</ul>")
     if missing_golden:
         items = "".join(f"<li><code>{html.escape(g)}</code></li>" for g in missing_golden)
         body.append(f"<h2>Blocking: declared pair with a missing golden</h2><ul>{items}</ul>")
@@ -393,7 +463,13 @@ def main(argv=None):
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--pairs", type=Path)
     ap.add_argument("--existing", type=Path, action="append", default=[])
+    ap.add_argument("--accept-axis", action="append", default=[], metavar="AXIS[:SCREEN]")
     args = ap.parse_args(argv)
+    try:
+        accepts = parse_accept(args.accept_axis)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
     missing = [p for p in args.goldens if not p.is_file()]
     if missing:
         print("not a file: " + ", ".join(map(str, missing)), file=sys.stderr)
@@ -405,19 +481,21 @@ def main(argv=None):
         ap.print_usage(sys.stderr)
         return 2
 
-    order, duplicates, missing_golden, bad_refs = analyse(
+    order, groups, missing_golden, bad_refs = analyse(
         [str(p) for p in args.goldens], args.pairs, args.existing)
+    duplicates = [(grp, *classify(grp, accepts)) for grp in groups]
+    n_blocking = sum(1 for d in duplicates if d[2])
     n_pairs = sum(1 for e in order if e.ref)
     n_missing_ref = sum(1 for e in order if not e.ref)
-    summary = (f"visual-gate: {len(order)} goldens, {len(duplicates)} duplicates, "
+    summary = (f"visual-gate: {len(order)} goldens, {len(duplicates)} duplicates ({n_blocking} blocking), "
                f"{n_missing_ref} missing reference, {n_pairs} pairs")
     if args.out.exists():
         shutil.rmtree(args.out)
     args.out.mkdir(parents=True)
     build_gallery(args.out, order, duplicates, missing_golden, bad_refs, summary)
 
-    for grp in duplicates:
-        print("DUPLICATE: " + " = ".join(map(str, grp)))
+    for grp, kind, blocks, label in duplicates:
+        print(f"DUPLICATE [{kind}, {'blocking' if blocks else 'info'}: {label}]: " + " = ".join(map(str, grp)))
     for g in missing_golden:
         print(f"MISSING GOLDEN for declared pair: {g}")
     for r in bad_refs:
@@ -427,7 +505,7 @@ def main(argv=None):
     print(summary)
     print(f"gallery: {(args.out / 'index.html').resolve()}")
     print(f"serve: python3 -m http.server 8765 --bind 0.0.0.0 --directory {args.out.resolve()}")
-    return 1 if duplicates or missing_golden else 0
+    return 1 if n_blocking or missing_golden else 0
 
 
 if __name__ == "__main__":

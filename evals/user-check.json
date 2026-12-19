@@ -10,7 +10,9 @@
     "The owner reports ready for check — build one APK from main with the release flag forced on and ask me once",
     "Make the check form: verify steps, the plan's device-only list, and the owner's decisions-log defaults for me to confirm or overturn",
     "I overturn Q2 and the header is too big — relay my feedback word for word to the same owner",
-    "My check feedback was small fixes only, 60 changed lines — run the mechanical gates and the tripwire, no new blind review"
+    "My check feedback was small fixes only, 60 changed lines — run the mechanical gates and the tripwire, no new blind review",
+    "You installed the check build on my Pixel over adb instead of the tablet — send me the build over Taildrop",
+    "The gate says EN and UK screenshots are byte-identical — is that blocking before you send me the check build?"
   ],
   "negative": [
     {

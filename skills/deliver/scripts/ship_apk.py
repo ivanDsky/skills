@@ -3,13 +3,15 @@
 
 Run from the worktree root:
   1. allocate  build_identity.py allocate (unique versionCode + versionName + APK name)
-  2. build     ./gradlew :<module>:assemble<Variant> -PagentVersionCode/-PagentVersionName,
+  2. build     ./gradlew :<module>:assemble<Variant> -PagentVersionCode/-PagentVersionName
+               (nested modules: --module gallery:android → gallery/android/build/outputs/apk),
                log in .scratch/<slug>/build.log
   3. verify    aapt2 dump badging: versionCode, versionName and package must
                match the allocation and PROFILE.md `- app-id:` (or app-id + `.suffix`)
   4. name      copy to .scratch/<slug>/<APK_NAME>
   5. send      tailscale file cp to the `- device:` of PROFILE.local.md, else PROFILE.md (skipped
-               with --build-only; then `adb install -r "$APK_PATH"` or serve)
+               with --build-only, for serve or Firebase); --adb installs over adb instead, only on
+               the attached device whose serial or model equals the `- adb:` line of PROFILE.local.md
   6. evidence  sha256 + bytes, one line in .scratch/<slug>/ledger.md
 Prints KEY=VALUE lines (shell-evalable). Progress goes to stderr.
 
@@ -66,11 +68,20 @@ def allocate(a):
     return out
 
 
+def module_path(module):
+    """Gradle project path segments: `gallery:android`, `:gallery:android` → ['gallery', 'android']."""
+    parts = [s for s in module.split(":") if s]
+    if not parts:
+        die(f"--module {module!r} names no Gradle project")
+    return parts
+
+
 def build(a, ident, scratch):
     gradlew = a.root / "gradlew"
     if not gradlew.exists():
         die(f"no ./gradlew in {a.root} — run from the worktree root")
-    task = f":{a.module}:assemble{a.variant.capitalize()}"
+    parts = module_path(a.module)
+    task = f":{':'.join(parts)}:assemble{a.variant.capitalize()}"
     log = scratch / "build.log"
     cmd = [str(gradlew), task,
            f"-PagentVersionCode={ident['VERSION_CODE']}", f"-PagentVersionName={ident['VERSION_NAME']}"]
@@ -81,7 +92,7 @@ def build(a, ident, scratch):
         tail = log.read_text(errors="replace").splitlines()[-30:]
         sys.stderr.write("\n".join(tail) + "\n")
         die(f"build failed (exit {rc}); versionCode {ident['VERSION_CODE']} stays burned; log: {log}")
-    out_dir = a.root / a.module / "build" / "outputs" / "apk" / a.variant
+    out_dir = a.root.joinpath(*parts, "build", "outputs", "apk", a.variant)
     apks = sorted(out_dir.glob("*.apk"))
     if len(apks) != 1:
         die(f"expected exactly one APK in {out_dir}, found {len(apks)}: {[p.name for p in apks]}")
@@ -175,6 +186,60 @@ def profile_device(root):
     return None
 
 
+ADB_RE = r"-\s*adb:\s*([^\s#<]+)"
+
+
+def profile_adb(root):
+    """Serial or model from the `- adb: <serial-or-model>` line of PROFILE.local.md (top-level or nested)."""
+    for local in local_profiles(root):
+        for line in local.read_text().splitlines():
+            m = re.match(rf"^\s*{ADB_RE}", line)
+            if m:
+                return m.group(1)
+    return None
+
+
+def adb_devices():
+    """[(serial, model)] of attached devices in state `device`, from `adb devices -l`."""
+    if not shutil.which("adb"):
+        die("adb not on PATH (android-env) — or drop --adb and Taildrop")
+    p = subprocess.run(["adb", "devices", "-l"], capture_output=True, text=True, timeout=15)
+    found = []
+    for line in p.stdout.splitlines()[1:]:
+        cols = line.split()
+        if len(cols) >= 2 and cols[1] == "device":
+            model = next((c[len("model:"):] for c in cols[2:] if c.startswith("model:")), "")
+            found.append((cols[0], model))
+    return found
+
+
+def adb_target(root):
+    """The one attached serial matching PROFILE.local.md `- adb:` (serial, or model with spaces as `_`).
+    Any other attached device is never a target: the profile line is the only adb route."""
+    want = profile_adb(root)
+    if not want:
+        die("--adb needs a `- adb: <serial-or-model>` line in PROFILE.local.md (deploy-tailscale §2) — "
+            "or drop --adb and Taildrop to the PROFILE device")
+    attached = adb_devices()
+    key = want.replace(" ", "_").lower()
+    hits = [s for s, m in attached if s == want] or [s for s, m in attached if m.lower() == key]
+    listing = ", ".join(f"{s} ({m or 'no model'})" for s, m in attached) or "none"
+    if not hits:
+        die(f"no attached adb device matches `- adb: {want}` (attached: {listing}) — refusing to install "
+            "on another device; drop --adb to Taildrop, or `adb connect` the PROFILE device first")
+    if len(hits) > 1:
+        die(f"`- adb: {want}` matches {len(hits)} devices ({listing}) — put the serial in the `- adb:` line")
+    return hits[0]
+
+
+def adb_install(apk, serial):
+    say(f"adb -s {serial} install -r {apk.name}")
+    p = subprocess.run(["adb", "-s", serial, "install", "-r", str(apk)], capture_output=True, text=True)
+    if p.returncode != 0 or "Success" not in p.stdout:
+        die(f"adb install failed on {serial}: {(p.stderr or p.stdout).strip()[:200]}")
+    return f"adb:{serial}"
+
+
 def tailscale_ready():
     if not shutil.which("tailscale"):
         die(f"tailscale CLI missing — install and log in: {TAILSCALE_DOWNLOAD}")
@@ -207,8 +272,12 @@ def main():
     p.add_argument("--device", help="tailscale machine name or IP (default: `- device:` of PROFILE.local.md, else PROFILE.md)")
     p.add_argument("--variant", choices=["debug", "release"], help="default: release with --release, else debug")
     p.add_argument("--release", action="store_true", help="release build from main (plain semver versionName)")
-    p.add_argument("--module", default="app", help="Gradle application module (default: app)")
-    p.add_argument("--build-only", action="store_true", help="build, verify, name; no send (adb install or serve next)")
+    p.add_argument("--module", default="app",
+                   help="Gradle application module, nested allowed: gallery:android (default: app)")
+    route = p.add_mutually_exclusive_group()
+    route.add_argument("--build-only", action="store_true", help="build, verify, name; no send (serve or Firebase next)")
+    route.add_argument("--adb", action="store_true",
+                       help="install over adb on the PROFILE.local.md `- adb:` device only, instead of Taildrop")
     p.add_argument("--apk", type=Path, help="re-send an APK this script already built and named; no build")
     a = p.parse_args()
     a.root = Path.cwd()
@@ -217,8 +286,10 @@ def main():
     if not app_id:
         die("PROFILE.md has no `- app-id:` line — needed to verify the package")
 
-    targets = []
-    if not a.build_only:  # check the route before burning a versionCode
+    targets, serial = [], None
+    if a.adb:  # check the route before burning a versionCode
+        serial = adb_target(a.root)
+    elif not a.build_only:
         tailscale_ready()
         if a.device:
             targets = [a.device]
@@ -247,7 +318,7 @@ def main():
         named = scratch / ident["APK_NAME"]
         shutil.copy2(built, named)
 
-    device = send(named, targets) if targets else "build-only"
+    device = adb_install(named, serial) if serial else send(named, targets) if targets else "build-only"
     data = named.read_bytes()
     sha256, size = hashlib.sha256(data).hexdigest(), len(data)
     head = bi.git("rev-parse", "--short", "HEAD", cwd=a.root)

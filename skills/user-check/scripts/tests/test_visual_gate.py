@@ -17,7 +17,7 @@ def summary(out):
 def test_clean_set_exits_0_and_prints_summary(goldens, gate, tmp_path):
     code, out = gate("--out", tmp_path / "g", *sorted((goldens / "queens-ui").glob("*.png")))
     assert code == 0
-    assert summary(out) == "visual-gate: 5 goldens, 0 duplicates, 5 missing reference, 0 pairs"
+    assert summary(out) == "visual-gate: 5 goldens, 0 duplicates (0 blocking), 5 missing reference, 0 pairs"
     assert (tmp_path / "g" / "index.html").is_file()
 
 
@@ -25,20 +25,20 @@ def test_real_identical_pair_is_blocking(goldens, gate, tmp_path):
     code, out = gate("--out", tmp_path / "g", goldens / "queens-ui-dup" / "violation-compact-light.png",
                      goldens / "queens-ui-dup" / "hint-compact-light.png")
     assert code == 1
-    assert "DUPLICATE" in out and "violation-caption-compact-light.png" in out  # found via sibling check
-    assert summary(out).startswith("visual-gate: 2 goldens, 1 duplicates")
+    assert "DUPLICATE [state, blocking" in out and "violation-caption-compact-light.png" in out  # sibling check
+    assert summary(out).startswith("visual-gate: 2 goldens, 1 duplicates (1 blocking)")
     assert "BLOCKING" in (tmp_path / "g" / "index.html").read_text()
 
 
 def test_duplicates_among_changed_goldens(goldens, gate, tmp_path):
     code, out = gate("--out", tmp_path / "g", *sorted((goldens / "queens-ui-dup").glob("*.png")))
-    assert code == 1 and "1 duplicates" in summary(out)
+    assert code == 1 and "1 duplicates (1 blocking)" in summary(out)
 
 
 def test_unchanged_duplicate_siblings_do_not_block(goldens, gate, tmp_path):
     """The identical pair exists on disk but neither file changed: not this change's problem."""
     code, out = gate("--out", tmp_path / "g", goldens / "queens-ui-dup" / "hint-compact-light.png")
-    assert code == 0 and "0 duplicates" in summary(out)
+    assert code == 0 and "0 duplicates (0 blocking)" in summary(out)
 
 
 def test_existing_dir_is_checked(goldens, gate, tmp_path):
@@ -46,7 +46,59 @@ def test_existing_dir_is_checked(goldens, gate, tmp_path):
     new.parent.mkdir()
     new.write_bytes((goldens / "queens-ui-dup" / "violation-compact-light.png").read_bytes())
     code, out = gate("--out", tmp_path / "g", "--existing", goldens / "queens-ui-dup", new)
-    assert code == 1 and "1 duplicates" in summary(out)
+    assert code == 1 and "1 duplicates (1 blocking)" in summary(out)
+
+
+def captures(goldens, tmp_path, *names):
+    """Byte-identical copies of one real golden under the given `<dir>/<stem>.png` names."""
+    data = (goldens / "queens-ui-dup" / "violation-compact-light.png").read_bytes()
+    paths = []
+    for n in names:
+        p = tmp_path / "renders" / n
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+        paths.append(p)
+    return paths
+
+
+def test_en_equals_uk_blocks_as_language_toggle_not_applied(goldens, gate, tmp_path):
+    caps = captures(goldens, tmp_path, "G3/menu-light-touch-tablet-en-full.png", "G3/menu-light-touch-tablet-uk-full.png")
+    code, out = gate("--out", tmp_path / "g", *caps)
+    assert code == 1
+    assert "DUPLICATE [locale, blocking: language toggle not applied]" in out
+    assert "(1 blocking)" in summary(out)
+
+
+def test_recapture_in_another_round_is_info_only(goldens, gate, tmp_path):
+    caps = captures(goldens, tmp_path, "G1/row-dark-mac-tablet-en-full.png", "G3/row-dark-mac-tablet-en-full.png")
+    code, out = gate("--out", tmp_path / "g", *caps)
+    assert code == 0
+    assert "DUPLICATE [re-capture, info" in out
+    assert "1 duplicates (0 blocking)" in summary(out)
+
+
+def test_density_duplicate_blocks_until_accepted_for_that_screen(goldens, gate, tmp_path):
+    caps = captures(goldens, tmp_path, "G3/snackbar-light-mac-tablet-en-full.png",
+                    "G3/snackbar-light-touch-tablet-en-full.png")
+    code, out = gate("--out", tmp_path / "g", *caps)
+    assert code == 1 and "DUPLICATE [density, blocking" in out and "--accept-axis density:snackbar" in out
+    code, out = gate("--out", tmp_path / "g", "--accept-axis", "theme", "--accept-axis", "density:menu*", *caps)
+    assert code == 1  # wrong axis, wrong screen
+    code, out = gate("--out", tmp_path / "g", "--accept-axis", "density:snack*", *caps)
+    assert code == 0 and "DUPLICATE [density, info: accepted" in out
+
+
+def test_two_axes_need_both_accepted(goldens, gate, tmp_path):
+    caps = captures(goldens, tmp_path, "G3/menu-light-mac-tablet-en-full.png", "G3/menu-dark-mac-tablet-en-reduced.png")
+    code, out = gate("--out", tmp_path / "g", "--accept-axis", "theme", *caps)
+    assert code == 1 and "DUPLICATE [motion+theme, blocking" in out
+    code, _ = gate("--out", tmp_path / "g", "--accept-axis", "theme", "--accept-axis", "motion", *caps)
+    assert code == 0
+
+
+def test_unknown_accept_axis_is_a_usage_error(goldens, gate, tmp_path):
+    caps = captures(goldens, tmp_path, "G3/a-light.png")
+    assert gate("--out", tmp_path / "g", "--accept-axis", "colour", *caps)[0] == 2
 
 
 def test_pairs_side_by_side_and_diff(goldens, gate, tmp_path):
@@ -57,7 +109,7 @@ def test_pairs_side_by_side_and_diff(goldens, gate, tmp_path):
     code, out = gate("--out", tmp_path / "g", "--pairs", tsv, q / "empty-compact-light.png",
                      q / "hint-compact-dark.png")
     assert code == 0
-    assert summary(out) == "visual-gate: 2 goldens, 0 duplicates, 1 missing reference, 1 pairs"
+    assert summary(out) == "visual-gate: 2 goldens, 0 duplicates (0 blocking), 1 missing reference, 1 pairs"
     page = (tmp_path / "g" / "index.html").read_text()
     assert "reference empty-compact-dark.png" in page and "pixels differ" in page and "no reference" in page
     assert len(list((tmp_path / "g" / "diff").glob("*.png"))) == 1

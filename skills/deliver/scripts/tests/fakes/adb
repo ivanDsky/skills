@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Offline `adb` stand-in. $ADB_FAKE_CODES = comma list of installed versionCodes,
 one device each (serial emulator-5554, 5556, ...); unset or empty = no device.
-Output shapes follow `adb devices` and `adb shell dumpsys package <id>`."""
+$ADB_FAKE_MODELS = comma list of models for `devices -l`, same order (default sdk_gphone64_arm64).
+`-s <serial> install -r <apk>` appends `<serial> <apk>` to $ADB_FAKE_LOG.
+Output shapes follow `adb devices [-l]`, `adb install` and `adb shell dumpsys package <id>`."""
 import os
 import sys
 
@@ -12,6 +14,16 @@ if args == ["devices"]:
     print("List of devices attached")
     for s in serials:
         print(f"{s}\tdevice")
+elif args == ["devices", "-l"]:
+    models = [m for m in os.environ.get("ADB_FAKE_MODELS", "").split(",") if m]
+    print("List of devices attached")
+    for i, s in enumerate(serials):
+        model = models[i] if i < len(models) else "sdk_gphone64_arm64"
+        print(f"{s}               device product:p{i} model:{model} device:d{i} transport_id:{i + 1}")
+elif args[:1] == ["-s"] and args[2:3] == ["install"]:
+    with open(os.environ["ADB_FAKE_LOG"], "a") as f:
+        f.write(f"{args[1]} {args[-1]}\n")
+    print("Performing Streamed Install\nSuccess")
 elif args[:1] == ["-s"] and args[2:5] == ["shell", "dumpsys", "package"]:
     code = codes[serials.index(args[1])]
     if code != "0":

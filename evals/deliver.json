@@ -18,7 +18,9 @@
     "Delivery is set to pr \u2014 land this run as a pull request and merge it if review is green",
     "This run has five tickets \u2014 stack the PRs per ticket",
     "The review fix belongs to the first ticket \u2014 put it in that layer of the stack, not a new PR",
-    "The release PR is built and green \u2014 open it unmerged with the full body and leave the Release question to the orchestrator"
+    "The release PR is built and green \u2014 open it unmerged with the full body and leave the Release question to the orchestrator",
+    "Ship the gallery APK from the nested :gallery:android module to my tablet",
+    "Install the debug build over adb, but only on my tablet, not whatever phone happens to be attached"
   ],
   "negative": [
     {

@@ -57,7 +57,8 @@ passed; this stage adds no code.
      the identity, builds with it, checks the APK's real versionCode,
      versionName and package with `aapt2 dump badging`, copies it to
      `.scratch/<slug>/$APK_NAME`, Taildrops it to the device in PROFILE.local.md
-     (`--build-only` skips the send for adb, serve or Firebase) and appends
+     (`--build-only` skips the send for serve or Firebase; `--adb` installs
+     on the PROFILE.local.md `- adb:` device only) and appends
      sha256 and size to `.scratch/<slug>/ledger.md`. A manual
      allocate → gradlew → cp sequence is never shipped; the harness hook warns on
      raw `tailscale file cp` and `adb install` of a non-canonical name.
