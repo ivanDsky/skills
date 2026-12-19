@@ -92,7 +92,7 @@ the visual evidence; the build is for feel.
 ## Feedback rounds (step 4)
 
 **Batch.** The user's reply to the check form is the whole round; never
-wait for more items. Number every point `F1…` before dispatching anything,
+wait for more items. Number every point `uc<round>-F1…` before dispatching anything,
 then widen each instance-level point to its class on the same surface and
 gallery (one 43dp target means check all targets in the screen). One
 owner takes the whole batch in one go.
@@ -106,7 +106,7 @@ a code fix yet:
    a playground screen in the app's dev settings (`wire-dev-settings`) with
    the values adjustable live on the tablet.
 3. The user confirms there. Record the numbers in `.scratch/<slug>/user-check.md`
-   (`F2 tuning: <values>, confirmed on <prototype URL | playground>`) and
+   (`uc2-F2 tuning: <values>, confirmed on <prototype URL | playground>`) and
    write them into the `motion.md` of the contract when one exists.
 4. Only then the owner's fix applies the confirmed values. Never guess them in
    code and rebuild.

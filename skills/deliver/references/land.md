@@ -131,8 +131,8 @@ here:
    the orchestrator asks "Release <X.Y.Z>?" and the user answers Yes.
 3. **Merge** per `ship-to-trunk` § Merge authority, never step 5's blanket
    consent: slices through `merge_lane.py` only (never `gh pr merge` by
-   hand); the release PR only after the user's Yes. Squash title =
-   conventional-commit PR title. Ledger: `slice: <NN> PR #<n> merged @ <sha>`.
+   hand); the release PR only after the user's Yes. Squash title = the PR
+   title, named per the Names rule (`skill://implement/references/hard-rules.md`). Ledger: `slice: <NN> PR #<n> merged @ <sha>`.
 4. Stacks only as `ship-to-trunk`'s exception; layers merge as soon as
    green, never `gh stack merge` atomically.
 

@@ -68,8 +68,10 @@ load. Findings go to `.scratch/<slug>/review.md`.
    reverting the change; code that arrived without one has it now. Missing is
    ❌ Important. Policy: `tdd`.
 5. UI in the range → render matrix captures per
-   [render-matrix.md](references/render-matrix.md); the owner opens every PNG
-   and fixes what it sees first. UI ladder: JVM screenshot tests /
+   [render-matrix.md](references/render-matrix.md) (full matrix once; page
+   filter while iterating); the owner opens every PNG and fixes what it sees
+   first, then runs the interaction-details self-check
+   (`senior-ux`/references/interaction-details.md) and ledgers it. UI ladder: JVM screenshot tests /
    `android preview render` / Playwright captures; never an emulator in a fix
    round.
 6. Release flag about to flip → data-shape table tests exist for every new

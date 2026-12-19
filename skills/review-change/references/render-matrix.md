@@ -53,6 +53,18 @@ Output goes to `.scratch/<slug>/renders/<slice>/<screen>__<state>__<phone|tablet
 (the naming `user-check`'s `visual_gate.py` already groups by). The owner
 opens every PNG itself and fixes what it sees before the review.
 
+## Page filter
+
+Iterate on the touched pages only: the project's page filter renders just
+the pages whose slug matches a glob (PROFILE `renders:`, e.g.
+`-Pshots=<glob>[,<glob>]`; a page's slug is its lowercased title with spaces
+as `-`). The full matrix runs once before the slice merges and once more over
+the range before the review. A project whose renders take over ~30% of slice
+time and that has no filter files one ticket (`work-tickets`'
+`backlog.py new --type task`): the filter, an early settle instead of a fixed
+sleep per image, and parallel pages. Measure against `docs/engineering.md`
+§ Budgets (full matrix ≤ 30 s, one page ≤ 5 s).
+
 ## Rules
 
 - Review captures only. Never committed: `.scratch/` is untracked, and no new

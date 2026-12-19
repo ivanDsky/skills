@@ -16,7 +16,9 @@
     "The release flag flips next — check the data-shape table tests exist before the blind review signs off",
     "This fix is a fix for a fix and carries a root-cause note — review the second fix against the note",
     "The user's check-round fixes are 40 changed lines in an existing module — run the mechanical gates and skip a new blind review",
-    "Review the range at standard effort: mechanical gates plus one blind dual-verdict review on Opus, nothing per slice"
+    "Review the range at standard effort: mechanical gates plus one blind dual-verdict review on Opus, nothing per slice",
+    "Render only the touched pages with the page filter while fixing, and run the full render matrix once over the range",
+    "Before this goes to the check, review the interaction details: focus ring only under keyboard, popovers at the pointer, hover visible, cursor kinds, haptic strength"
   ],
   "negative": [
     {
@@ -38,6 +40,10 @@
     {
       "prompt": "Build me the one APK and the check form with the device-only list and the decisions to confirm",
       "owner": "user-check"
+    },
+    {
+      "prompt": "Which two apps does a good reorder gesture follow — decide the default swipe behavior for this list",
+      "owner": "senior-ux"
     }
   ]
 }

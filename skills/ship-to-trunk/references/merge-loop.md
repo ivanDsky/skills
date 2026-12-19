@@ -10,19 +10,20 @@ Flags verified against `gh` 2.96.0 `--help` (2026-11-07): `pr merge
 
 ```bash
 git fetch origin
-git worktree add -b <slug>/<NN>-<ticket> ../<repo>-wt/<NN> origin/main
+git worktree add -b <type>/<feature>-<short> ../<repo>-wt/<NN> origin/main
 # ... TDD, local gates (runner, structure:, lint) green ...
 git fetch origin && git rebase origin/main      # re-run the gates if main moved
 git push -u origin HEAD
 gh pr create --base main --title "<conventional title>" --body-file .scratch/<slug>/pr-<NN>.md
 gh pr checks <n> --watch --fail-fast --required   # skip when PROFILE says pr-check: none (see below)
 gh pr merge <n> --squash --match-head-commit <sha>   # authority: SKILL.md table; never --delete-branch (below)
-git push origin --delete <slug>/<NN>-<ticket>
+git push origin --delete <type>/<feature>-<short>
 git worktree remove ../<repo>-wt/<NN>
 ```
 
-- Branch name `<slug>/<NN>-<ticket>`: the last segment stays the build
-  identity slug (`deliver`).
+- Names (branch, commit subject, PR title, `Refs:` trailer): the one rule is
+  the Names line of `hard-rules.md` (`skill://implement/references/hard-rules.md`). The branch's last
+  segment (`<feature>-<short>`) is the build identity slug (`deliver`).
 - `--match-head-commit` pins the reviewed sha: a push after review blocks
   the merge instead of slipping in.
 - `--auto` instead of waiting: only when branch protection requires the
@@ -31,9 +32,10 @@ git worktree remove ../<repo>-wt/<NN>
   main locally, fails with "'main' is already checked out at …" and exits
   non-zero although the PR merged. Any non-zero merge exit → `gh pr view
   <n> --json state` decides before anything is retried.
-- Squash title = the PR title in conventional-commit form
-  (`feat(play): …`, `fix: …`, `refactor: …`); `caveman-commit` rules apply.
-  The title is the changelog line.
+- Squash title = the PR title = the commit subject, `type(module): what
+  changed` per the Names rule (`feat(play): add the pause button`). The
+  title is the changelog line; ticket and feedback ids go in a `Refs:` body
+  trailer, never the subject.
 - Body: `deliver`'s slice template (`deliver`/references/land.md § Trunk runs, ≤ ~120 words).
 
 ## `pr-check: none` — local merge gate, instant merge

@@ -20,7 +20,10 @@
     "The review fix belongs to the first ticket \u2014 put it in that layer of the stack, not a new PR",
     "The release PR is built and green \u2014 open it unmerged with the full body and leave the Release question to the orchestrator",
     "Ship the gallery APK from the nested :gallery:android module to my tablet",
-    "Install the debug build over adb, but only on my tablet, not whatever phone happens to be attached"
+    "Install the debug build over adb, but only on my tablet, not whatever phone happens to be attached",
+    "The macOS Input Monitoring grant is lost on every rebuild \u2014 run the packaged .app signed with a stable local identity, not gradlew run",
+    "My desktop feature needs a macOS permission; set up the local target so a request button and the grant survive rebuilds",
+    "The PR title says `todo-row S10: shots filter` and the branch is todo-row/22-shots-filter \u2014 rename to the type(module) and type/feature-short forms"
   ],
   "negative": [
     {
@@ -38,6 +41,10 @@
     {
       "prompt": "Switch our runs to small PRs merged into main every few hours",
       "owner": "ship-to-trunk"
+    },
+    {
+      "prompt": "Taildrop the debug APK to my tablet",
+      "owner": "deploy-tailscale"
     }
   ]
 }

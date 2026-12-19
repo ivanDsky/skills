@@ -52,9 +52,21 @@ interaction: afk
   orientation. Error copy tells the truth about the cause. Motion: exit
   faster than enter, tokenized, reduced-motion fallbacks.
 
+## Interaction defaults
+
+Interaction behavior defaults to what well-known apps do (Apple Calendar,
+Reminders, Mail, Things, Linear, Gmail, Material and HIG): the owner picks it
+and cites two apps in the decision, no question to the user; a user or plan
+ask that departs from it gets one warning with the references, then the
+user's call. Before any check build the owner or reviewer runs the
+interaction-details self-check (input modality, anchor, hover, cursor, swipe,
+haptic strength): [references/interaction-details.md](references/interaction-details.md).
+
 ## HITL gates (stop and ask — ask tool, `start` § Waiting on the user)
 
 - Parameters/variant choice before implementation locks (the A/B verdict is
   the user's, always).
 - Every design decision that shapes the feature (the P-list priorities,
   refused references, policy thresholds) — confirmed, not assumed.
+  Interaction details are not on this list: they take the reference-app
+  default above.

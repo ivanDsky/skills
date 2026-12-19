@@ -15,6 +15,10 @@ layers, cheapest first; stop adding layers once one exposes systemic issues.
    component is verifiable in Animation Preview — a component without preview
    evidence is a finding, not a preference. Flag-backed UI (`wire-dev-settings`)
    must show both flag branches in previews or tests.
+   Interaction details: the owner's ledger carries `interaction: checked`
+   (`senior-ux`/references/interaction-details.md); none for a UI range is
+   a finding, and a Qn/Ruling on interaction behavior that cites no two
+   reference apps is Minor.
 2. **Stack guidelines** (ui-ux-pro-max; 22 stacks incl. Jetpack Compose and
    SwiftUI): load the stack's guideline set and check the diff's screens
    against it. When `references/rules-ui-<platform>.md` is empty, seed it from

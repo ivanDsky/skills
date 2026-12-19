@@ -74,8 +74,12 @@ never ships an APK.
 
 ## 3. One form, then stop
 
-One ask-tool call (`start` § Waiting on the user — a chat message sends no
-notification). It carries, in this order:
+Before the form, smoke the check surface without the user's devices: every
+page the verify steps name is reachable and scrolls, never adb onto or a
+question about the user's device
+([check-surface.md](references/check-surface.md) § 1). Then one ask-tool call
+(`start` § Waiting on the user — a chat message sends no notification). It
+carries, in this order:
 
 1. Build name (`versionName`) and how to open it.
 2. **Verify steps**, 2–4 numbered, exact entry points (deep link,
@@ -87,7 +91,9 @@ notification). It carries, in this order:
    `decisions.md` as one line (the question, the default taken, what changes
    if overturned). Parked `Pn` items appear as real questions with the
    owner's recommended answer. The review's `## Deferred` Minors are offered
-   once so the user can promote any.
+   once so the user can promote any. Each review finding on the form is
+   `review-F<n>` with a before/after example from the review's code evidence
+   ([check-surface.md](references/check-surface.md) § 2).
 5. The vetoable plan assumptions and, for UI, the gallery link (one link,
    with the build).
 6. One free-text field "`ok`, or feedback by id", nothing prefilled.
@@ -101,8 +107,9 @@ answer is silence — ask again, never continue on it.
 ## 4. Feedback → same owner → rebuild
 
 - The user's reply is the whole round; never wait for more items. Number every
-  point (`F1`, `F2`, …) in `.scratch/<slug>/user-check.md` with the build it
-  was given against, quoted in the user's words. Widen an instance-level point
+  point (`uc<round>-F1`, `uc<round>-F2`, …, round 1 first) in
+  `.scratch/<slug>/user-check.md` with the build it was given against, quoted
+  in the user's words. Widen an instance-level point
   to its class on the same surface (one 43dp target → check every target on
   that screen).
 - **Relay verbatim** to the same owner, with the F-ids, per
@@ -115,14 +122,15 @@ answer is silence — ask again, never continue on it.
   (visual-gate.md § Feedback rounds).
 - The owner fixes with the smallest change that does what the user asked, tests
   only for changed logic (`tdd` Exceptions). Never cut validation, security,
-  accessibility or data-loss handling. Commits `fix(F2): <what>`; ledger
-  `fix: F2 @ <sha>`.
+  accessibility or data-loss handling. Commits `fix(<module>): <what>` with an
+  `Refs: uc<round>-F2` trailer (Names rule,
+  `skill://implement/references/hard-rules.md`); ledger `fix: uc2-F2 @ <sha>`.
 - After the fixes: mechanical gates (lint, structure, affected tests, render
   matrix for UI) and the fix-of-fix tripwire (`diagnose-bug` § 0). The blind
   range review re-runs on the delta only when the fixes exceed ~150 changed
   lines or touch a new module (`review-change`); otherwise it does not.
 - A point that contradicts the plan is still done — the user outranks it.
-  Record `Ruling: F3 overrides A4 — <why>` and amend `plan.md`.
+  Record `Ruling: uc2-F3 overrides A4 — <why>` and amend `plan.md`.
 - Rebuild and hand back (steps 1–3); the message lists which ids changed.
 - The same surface failing two rounds → `assess-teardown` before round 3.
 

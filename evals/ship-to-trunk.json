@@ -14,7 +14,8 @@
     "Main went red again \u2014 which tests failed in each red run, was it a Robolectric download, and has anyone's quarantine on main run out?",
     "Five sessions each run their own merge lane and keep requeueing each other \u2014 make them share one lane and pipeline the suites across both build slots",
     "The release PR for 0.41.0 is open and green; I said 'looks good' on the check APK and answered Yes to a different question \u2014 can the agents merge it, or does only a Yes to \"Release 0.41.0?\" count?",
-    "Do the feature owners still need a per-slice reviewer or a separate merger agent before a dark slice merges, or do they merge it through the lane themselves on green?"
+    "Do the feature owners still need a per-slice reviewer or a separate merger agent before a dark slice merges, or do they merge it through the lane themselves on green?",
+    "Name the slice branch and the PR title the same way every owner does: fix/todo-row-date-roll and `fix(todo-row): roll the date`, ids in the body trailer"
   ],
   "negative": [
     {
@@ -32,6 +33,10 @@
     {
       "prompt": "Review the feature range blind before the check",
       "owner": "review-change"
+    },
+    {
+      "prompt": "Write the PR body for this slice with a before/after table",
+      "owner": "deliver"
     }
   ]
 }

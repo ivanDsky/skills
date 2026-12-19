@@ -58,8 +58,8 @@ Reply `ok`, or by id: "T2: should open the list, not the detail - S1: too dense 
 
 ## Feedback loop
 
-Every reply becomes an F-id in `.scratch/<slug>/user-check.md`, quoting the
-artifact id it refers to (`F2 ← T2`). The feedback goes verbatim to the owner (`user-check` step 4).
+Every reply becomes an F-id (`uc<round>-F<n>`) in `.scratch/<slug>/user-check.md`, quoting the
+artifact id it refers to (`uc2-F2 ← T2`). The feedback goes verbatim to the owner (`user-check` step 4).
 After each round, regenerate the doc for the new build: same ids, new
 assets, changed items marked "(updated)", and the build line naming the new
 `versionName`. On `ok`, the doc stays as the record of what was approved;

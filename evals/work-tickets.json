@@ -9,7 +9,8 @@
     "Fix the rotation bug that's in the backlog",
     "Drain the backlog bugs here — PRs run no CI in this repo, so gate each one on the local suite and merge it yourself",
     "Grab the next tickets; I'm at my desk, so ask me all your questions once right after the claim",
-    "You're the backlog worker, I'm away: claim a pack of bugs in sync, take defaults where something is open and log them, and land each ticket as its own PR"
+    "You're the backlog worker, I'm away: claim a pack of bugs in sync, take defaults where something is open and log them, and land each ticket as its own PR",
+    "Each ticket PR should be titled type(module): what changed with `Refs: #42` in the body, not the ticket number in the subject"
   ],
   "negative": [
     {
@@ -27,6 +28,10 @@
     {
       "prompt": "Build me a new streaks feature from scratch",
       "owner": "start"
+    },
+    {
+      "prompt": "Set the commit message format for the whole team in PROFILE",
+      "owner": "init-profile"
     }
   ]
 }

@@ -5,7 +5,7 @@ helper spawn carry it verbatim; every other template points here. Agents
 broke these in prose more than once, so `hooks/pre/worker-guard.ts` backs
 the bash-detectable ones. It blocks killing gradle/java/the build slot,
 `gradlew --stop`, shared-cache deletes and force-pushes to main; it only
-warns on blind `git add`, `yes` pipelines and the apk-ship rules. The rules
+warns on blind `git add`, `yes` pipelines, the apk-ship rules and a commit subject, PR title or new branch name that breaks the names rule. The rules
 hold either way: a warning is not permission. The rest are on the agent
 (install: README § Hooks). `hooks/pre/build-queue.ts` rewrites `gradlew` and
 `ship_apk.py` calls to run behind `build-slot`; workers who took that prefix
@@ -22,6 +22,7 @@ Hard rules (a guard hook blocks or warns on the bash ones):
 - Never delete caches (~/.gradle, ~/Library, ~/.android); run `df -h ~` before a build; under 15 GB free means BLOCKED.
 - Land a slice only through `merge_lane.py` (owners and backlog workers); never `gh pr merge` by hand, never force-push. Helpers never merge.
 - Never call the ask tool (`AskUserQuestion`); owners log open questions in decisions.md (Qn default taken, Pn parked) and keep going, helpers put them in the report.
+- Names: commit subject = PR title = `type(module): what changed` (type feat|fix|refactor|build|test|docs|chore; module = the code area, never a feedback or review id; imperative, lowercase after the colon, no trailing period, ≤72 chars); ids go in a body trailer `Refs: uc2-F11, review-F4, #2`; branch `<type>/<feature>-<short>`, no numbers.
 ```
 
 ## Maintaining it

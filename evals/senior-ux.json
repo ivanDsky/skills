@@ -6,7 +6,9 @@
     "The labels are hard to see at the densest setting",
     "Give me a few dark/light style options I can flip between on my device",
     "Is this screen accessible? Check it like a senior designer would",
-    "The error message says check your connection but my connection works"
+    "The error message says check your connection but my connection works",
+    "Which behavior should the context menu follow — pick what Apple Reminders and Things do and tell me if my plan departs from them, no questions",
+    "Run the interaction-details self-check: input modality, menu anchor, hover visible, cursor kinds, swipe detents, haptic strength"
   ],
   "negative": [
     {
@@ -20,6 +22,10 @@
     {
       "prompt": "Don't add anything beyond the ticket scope",
       "owner": "senior-dev"
+    },
+    {
+      "prompt": "Build three throwaway variants of the menu on a page I can open on my phone",
+      "owner": "prototype"
     }
   ]
 }

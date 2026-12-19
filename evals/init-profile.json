@@ -6,7 +6,11 @@
     "I just installed the skillset in this repo \u2014 run the setup ritual (profile, tracker seed, entry line)",
     "Set this project up for the flow: thorough effort, firebase deploy target, and check whether my global AGENTS.md exists",
     "Set up PROFILE.md for this repo \u2014 we want the trunk-based development style, not one PR per run",
-    "Set up the profile for this repo \u2014 it has no GitHub Issues, so keep the ticket backlog local"
+    "Set up the profile for this repo \u2014 it has no GitHub Issues, so keep the ticket backlog local",
+    "This is a solo pet project with no CI on pull requests \u2014 set up the profile with the local-checks trunk style, I shouldn't have to type that answer",
+    "Set up the profile and ask me about build time and test suite budgets in the same batch, with recommended limits and the 80% rule",
+    "Write the build budget line in PROFILE and a Budgets table in docs/engineering.md for this repo",
+    "My global AGENTS.md says delivery: trunk-local for pet projects \u2014 pre-select that when you set up this pet repo's development style"
   ],
   "negative": [
     {
@@ -20,6 +24,14 @@
     {
       "prompt": "PROFILE.md is missing the testing style section \u2014 just pick one, write it back, and keep going",
       "owner": "start"
+    },
+    {
+      "prompt": "Our Gradle builds eat the slice time, find out which step is slow and speed it up",
+      "owner": "senior-dev"
+    },
+    {
+      "prompt": "Re-measure the budgets table in docs/engineering.md after the feature landed",
+      "owner": "implement"
     }
   ]
 }
