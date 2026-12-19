@@ -23,7 +23,8 @@ Any build that may reach a device: `deliver`, `user-check` hand-off builds, `imp
 ```
 SHIP=~/.agents/skills/deliver/scripts/ship_apk.py   # global install; in this repo: skills/deliver/scripts/
 eval "$(python3 $SHIP)"                # allocate → build → verify → name → Taildrop → ledger
-eval "$(python3 $SHIP --build-only)"   # same, no send; then adb install -r "$APK_PATH" or tailscale serve
+eval "$(python3 $SHIP --build-only)"   # same, no send; then tailscale serve or Firebase
+eval "$(python3 $SHIP --adb)"          # same, adb install on the PROFILE.local.md `- adb:` device only
 ```
 
 It runs `build_identity.py allocate` (below), builds
@@ -39,7 +40,16 @@ versionCode, git sha, device or `build-only`, sha256, bytes) to
 `VERSION_NAME`, `VERSION_CODE`, `SLUG`, `SHA256`, `BYTES` and `DEVICE`.
 Flags: `--slug S`, `--device D`, `--variant debug|release` (default debug),
 `--release` (release cut from main; implies `--variant release`),
-`--module app`. `--apk PATH` re-sends an APK the script already built (a
+`--module app` (nested: `--module gallery:android` builds
+`:gallery:android:assemble<Variant>` and reads
+`gallery/android/build/outputs/apk/<variant>/`).
+`--adb` installs with `adb -s <serial> install -r` on the one attached device
+whose serial or model (`adb devices -l`, spaces as `_`) equals the
+`- adb: <serial-or-model>` line of PROFILE.local.md. Any other attached
+device, a missing line, or two matches stop it before a versionCode is
+burned: an mDNS wireless-adb phone can be the only device attached while the
+PROFILE device is elsewhere. Taildrop stays the default.
+`--apk PATH` re-sends an APK the script already built (a
 reused user-check build, a failed send) after re-verifying it against its
 ledger record; no new code is burned.
 
@@ -55,6 +65,8 @@ below holds whether or not the warning fires:
 2. `adb install` / `install-multiple` draws a warning unless the APK's file name is
    canonical (`<AppName>-<semver>[-<slug>.<n>]-<code>-<debug|release>.apk`)
    or the literal `$APK_NAME`. Gradle's `app-<variant>.apk` never installs.
+   A bare `adb install` of a canonical APK still skips the device check:
+   use `ship_apk.py --adb` (or `--apk "$APK_PATH" --adb`).
 
 ### What `allocate` does
 

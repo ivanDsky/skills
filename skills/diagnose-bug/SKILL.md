@@ -91,7 +91,7 @@ than ten shell commands. Only reproduce what remains unexplained.
    add a debug-only event ring buffer (file or logcat tag) around the
    suspected path, ship a debug build with `deliver`'s `ship_apk.py`
    (allocated identity, so it never collides with a parallel worktree's
-   install; `--build-only` + `adb install -r "$APK_PATH"` over adb), have the user reproduce once, pull the log
+   install; `--adb` over adb, on the PROFILE.local.md `- adb:` device only), have the user reproduce once, pull the log
    file back. Which branch is on the phone right now:
    `build_identity.py which`. Cheap, targeted, disposable.
 5. **Emulator repro** - only for what rungs 1-4 cannot explain, typically

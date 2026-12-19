@@ -92,8 +92,8 @@ export default function apkShipGuard(pi: ExtensionAPI): void {
 			if (bad.length > 0) {
 				notices.push(
 					`apk-ship-guard (warning, the call ran): adb install of non-canonical APK ${bad.join(", ")}. Build with ` +
-						"`eval \"$(python3 ~/.agents/skills/deliver/scripts/ship_apk.py --build-only)\"`, then " +
-						"`adb install -r \"$APK_PATH\"`. Canonical names are " +
+						"`eval \"$(python3 ~/.agents/skills/deliver/scripts/ship_apk.py --adb)\"` (installs only on the " +
+						"PROFILE.local.md `- adb:` device). Canonical names are " +
 						"<AppName>-<versionName>-<code>-<debug|release>.apk (e.g. PuzzleBox-0.24.0-navuc.9-1073-debug.apk), " +
 						"never Gradle's app-<variant>.apk. See skill://deliver/references/build-identity.md.",
 				);

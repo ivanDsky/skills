@@ -63,8 +63,10 @@ never ships an APK.
 - **Android**: `deliver`'s `ship_apk.py`
   (`deliver`/references/build-identity.md): builds from main with an
   allocated identity, verifies it, names it `$APK_NAME` and Taildrops it to the
-  PROFILE device. adb instead: `ship_apk.py --build-only`, then
-  `adb install -r "$APK_PATH"`. Confirm with `build_identity.py which`.
+  PROFILE device. Taildrop is the default. adb only when PROFILE.local.md has
+  a `- adb:` line for that device and it is attached: `ship_apk.py --adb`
+  installs on that serial or model only and refuses any other attached
+  device. Never a bare `adb install`. Confirm with `build_identity.py which`.
   Environment friction → `android-env` checklist.
 - **Web**: dev server on the LAN URL (`web-env`).
 - **No runtime** (library, docs, skills repo): diff summary plus one demo
