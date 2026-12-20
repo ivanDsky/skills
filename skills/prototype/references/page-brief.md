@@ -31,8 +31,8 @@ Checklist (all required):
 - [ ] Contract: the chosen direction only, no variants; layout at the app's breakpoints (tablet
       designed, not stretched); `?s=<state>`, `?theme=light|dark`, `?frame=1` hides strip and
       switcher; every listed state renders; every taste rule above holds.
-- [ ] Inline script parses: `node --check -` on it exits 0. No browser run, no screenshots
-      (contract frames are captured by the parent at freeze).
+- [ ] Inline script parses: `node --check -` on it exits 0. No screenshots from you: the
+      parent renders every width and runs the lens rounds (`prototype`/references/checks.md).
 
 Reply (≤5 lines): status DONE | BLOCKED, the file path, one line per variant
 (what is structurally different), and "script-checked: yes | no".

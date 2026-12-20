@@ -93,6 +93,28 @@ effort inside the confirmed scope.
 - Knowledge skill: `tdd` (`references/android-testing.md` ladder). Evidence:
   existing test setup in the repo.
 
+### agent output realism
+- Objective: for any UI an agent fills (genUI blocks, ask forms, agent
+  replies), what a real LLM will actually emit into it. Inject 3 realistic
+  bad outputs: verbose or markdown-heavy (headings, pipe table, fence,
+  nested list), too many or junk options ("Other", "Skip", "Not sure"),
+  reasoning stuffed into the question, plus one long-label case. Render each
+  at phone width and record what is cut, leaks raw, or buries the decision.
+- Pass = hard numeric caps live in the schema and validator (question
+  length, label length, option count, reserved labels, markdown allowlist or
+  none), and an over-cap output is rejected at the tool boundary with an
+  error naming field, cap, measured value and fix, so the model repairs it
+  (about 2 repairs, then no render). Fail = limits only in the renderer
+  (ellipsis, clamp, hidden scroll) or only as prose in the tool description:
+  that is silent truncation, and the decision is lost. Reasoning needs a
+  legal sink (a `note` field), label and stored value are separate fields.
+- Knowledge skill: `senior-ux`. Evidence: the schema or spec text, the
+  injected outputs and their renders (screenshots), one reference tool
+  (Claude Code `AskUserQuestion`, Codex `request_user_input`, MCP
+  elicitation) for how it enforces caps.
+- Runs at stage A, in discussion-run stage B and in stage P, wherever agent
+  output reaches the screen.
+
 ## Stage B — design (input: spec + module map + file maps)
 
 ### architecture
@@ -130,11 +152,11 @@ effort inside the confirmed scope.
 
 ## Stage P — prototype (input: served pages + criteria + the user's notes)
 
-Runs only inside the prototype loop after a user round that was not OK
-(SKILL.md § 1). Disposition for every finding: a page fix (name the frame
-id and the change) or a question for the user's next round. A finding that
-contradicts a user `Decision:` line is reported as a tension, never as a
-fix.
+Runs inside the prototype loop in checked mode, before the user sees the
+page (SKILL.md § 1; none on a speed round). Disposition for every finding: a
+page fix (name the frame id and the change) or a question for the user's
+next round. A finding that contradicts a user note or `Decision:` line is
+reported as a tension, never as a fix: user findings beat lens findings.
 
 ### spec fit
 - Objective: does every frame meet every success criterion and A-item, and
@@ -161,3 +183,14 @@ fix.
 - Knowledge skill: `senior-ux`, `ui-ux-pro-max`, `apple-design`,
   `emil-design-eng`; `animation-vocabulary` to name motion. Evidence: the
   frame id, the rule or heuristic broken, measured values where they apply.
+
+### in-app integration
+- Objective: does the page survive contact with the real app? Compare it
+  with the existing screens: theme tokens, components that already exist,
+  the navigation entry and back behavior, data the real models can supply
+  (longest value, empty list, missing field), and states the page leaves
+  out. A component prototype: is the in-app integration view present, and
+  does the isolated page plus gallery cover every kind and state?
+- Knowledge skill: `senior-ux`, `micro-architecture` (`ui-components.md`).
+  Evidence: the app file or screen the page must sit beside, with the
+  frame id and a screenshot of both.

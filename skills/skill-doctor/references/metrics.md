@@ -22,6 +22,10 @@ Entry shapes the script relies on:
 - `model_usage`: a side call (title, summary) billed to the session.
 - `session_init.data.{agent, resolvedModel}` in subagent files.
 
+## Window
+
+`collect` keeps a session when any entry is stamped inside `[since, until]` and counts only those entries: messages, costs, asks, compactions, spawns, and subagent files likewise. A session cut by the window reports the slice's own `start`, `end` and `wall_h`. Entries without a timestamp fall outside a cut window. Sessions that loaded skill-doctor are counted unless `--until` is given; `--no-include-self` skips them anyway. `user_messages` counts every non-synthetic user-role message, including agent completion notices; `user-turns` filters those out.
+
 ## Addresses
 
 `#n` in a condensed transcript is the 1-based line number in the JSONL file. `span RUN KEY --lines A-B [--agent STEM]` prints those raw lines. Findings cite `#n`; `verify` re-reads the line to check every quote.

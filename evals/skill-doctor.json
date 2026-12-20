@@ -4,7 +4,9 @@
     "Audit last week's PuzzleBox agent sessions and tell me which skills are costing the most",
     "Grade my skill pack from the real omp session logs — asks, compactions, subagent spend — and propose skill changes",
     "We landed the ask-budget change in start five days ago; re-measure the sessions since and tell me if it worked",
-    "Which of my installed skills never fire in real sessions, and which should I trim or delete?"
+    "Which of my installed skills never fire in real sessions, and which should I trim or delete?",
+    "Don't we have our own retro skill? Run a retro on how the last few days of this project went and what to improve in the skills",
+    "Retrospective on this session since the last retro: what paid off, where I had to correct you, and which skill lines to change"
   ],
   "negative": [
     {

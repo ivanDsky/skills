@@ -15,7 +15,9 @@
     "The gate says EN and UK screenshots are byte-identical — is that blocking before you send me the check build?",
     "Smoke the check build on the desktop run before sending the form — every page the verify steps name must open and scroll; don't touch my phone",
     "The check form lists review findings as bare summaries and I don't get 3, 4 and 7 — show each with a before and after from the code",
-    "User feedback F1 clashes with review finding F1 — namespace the ids as uc<round>-F<n> and review-F<n> from the first round"
+    "User feedback F1 clashes with review finding F1 — namespace the ids as uc<round>-F<n> and review-F<n> from the first round",
+    "The check form was hard to read on my iPad with the table and bold text — keep it plain, a few short lines, steps in a file",
+    "The ask was interrupted by my message — answer it and send the check form again"
   ],
   "negative": [
     {

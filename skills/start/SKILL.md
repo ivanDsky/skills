@@ -5,8 +5,8 @@ description: >-
   and print the run plan — stages x effort level x HITL/AFK gates — then fire
   the matching chain: this session plans with the user, a feature owner
   builds AFK. Use when the user says /start or /build, when work starts in a
-  project that has PROFILE.md, or when an ask needs classifying and routing
-  to the right flow.
+  project that has PROFILE.md, when an ask needs classifying and routing
+  to the right flow, or when the user is only discussing or musing.
 interaction: mixed
 requires: []
 ---
@@ -97,8 +97,9 @@ form, recording the phone, a console log); a parked `P` entry only the user
 can clear.
 
 - The context goes inside the form (digest, verify steps, PR link, options);
-  the chat reply holds no second copy. Forms render text, lists and tables
-  only; a diagram goes in a served page linked from the form.
+  the chat reply holds no second copy. Every form follows
+  references/ask-forms.md (text only, size caps, standard named, "idk"
+  answers, interrupted asks); a diagram goes in a served page linked from it.
 - Visual context (a prototype, design options, drawings, screenshots, a
   review page) reaches the user only as a served, checked URL — they are on
   a tablet or phone (`prototype` § 3 Serve, before the ask).
@@ -109,9 +110,8 @@ can clear.
   Never pre-approvable, however delegated: the release (flags on and
   removed, version bump; only an explicit Yes to "Release <X.Y.Z>?" counts) or any flag
   flip, a production deploy, data deletion, anything public.
-- Budget: ≤5 questions per form, recommended option first; approvals for
-  several PRs share one form; a question that blocks nothing waits for the
-  next checkpoint form instead of its own ask.
+- Approvals for several PRs share one form; a question that blocks nothing
+  waits for the next checkpoint form instead of its own ask.
 - Reversible decision with a recommended default → preselect it. An answer
   that comes back as the untouched default (the harness submits preselected
   values on timeout) is taken: ledger `assumed: <decision> — default` and
@@ -173,6 +173,14 @@ three times), so user statements persist the same turn, before acting:
 5. A missing PROFILE.md section → ask once, write the answer back, move on.
 
 ## Triage — first match wins, in this order
+
+**Discussion** — the user muses, asks "what if" or says they are only
+talking → no class fires. Nothing becomes a plan, ticket, prototype or build
+until a form confirms it; log it `Discussion (not plan): <topic> — <their
+words>`. Their statements stay open to correction: push back with a
+reference (the app or platform default that does it differently); on "idk"
+propose the standard with the reason (ask-forms.md § Answers). After each
+confirmed decision batch run `goldfish-review` stage B before any prototype.
 
 **Overnight wrapper** — the user hands a big chunk off for an unattended
 session ("overnight", "while I sleep", "check it in the morning") →
@@ -302,7 +310,7 @@ a fresh context. Agents and models per hat: references/effort-mapping.md,
 |---|---|---|
 | plan | `plan-feature` | feature, big prototype: one question batch, prototype loop when the redesign check fires, goldfish lenses, one approval, frozen `plan.md`, one tracker issue |
 | orientation | `map-codebase` | unmapped codebase + chain work |
-| plan | `goldfish-review` | stage A after the user confirms scope (0–2 lenses by risk); stage B before the approval when architecture-heavy; stage P inside the prototype loop after a not-OK user round |
+| plan | `goldfish-review` | stage A after the user confirms scope (0–2 lenses by risk); stage B before the approval when architecture-heavy, and after each confirmed decision batch in a discussion run; stage P inside the prototype loop (internal rounds before the user from round 2 and for integrated prototypes) |
 | plan | `micro-architecture` | designing a feature's file split: small files, OCP extension points; parallelism allowed, not required |
 | owner | `implement` | a frozen plan handed to an owner (lifecycle.md § Owner launch); check-round feedback relayed to the same owner |
 | research | `fan-out-research` | a plan or slice declares an Unknown (owner helper) |

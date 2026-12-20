@@ -2,14 +2,16 @@
 name: goldfish-review
 description: >-
   Challenge a feature concept (stage A, after the question batch fixed scope), a
-  design (stage B, before the plan is frozen) or a served prototype the user still
-  finds off (stage P) with fresh-context subagents that never saw the
-  conversation — one lens each: reuse, persona flows, data and migration,
-  failure and resources, best version, verifiability; architecture,
-  patterns, file structure; spec fit, persona walk, UX and taste. Use when
-  the user asks for fresh eyes, a blind review, a devil's advocate or second
-  opinion on a plan, when plan-feature reaches its lens step, or when the
-  prototype loop calls a lens round.
+  design (stage B, before the plan is frozen, or after a confirmed decision
+  batch in a grilling run) or a served prototype before the user sees it
+  (stage P) with fresh-context subagents that never saw the conversation —
+  one lens each: reuse, persona flows, data and migration, failure and
+  resources, best version, verifiability, agent output realism; architecture,
+  patterns, file structure; spec fit, persona walk, UX and taste, in-app
+  integration. Use when the user asks for fresh eyes, a blind review, a
+  devil's advocate, red flags or second opinion on a plan or decisions, when
+  plan-feature reaches its lens step, a decision batch was just confirmed, or
+  the prototype loop calls a lens round.
 interaction: mixed
 requires: []
 ---
@@ -30,9 +32,9 @@ multiplied.
 
 | Stage | When | Input | Lenses (catalog: [references/lenses.md](references/lenses.md)) |
 |---|---|---|---|
-| **A — concept** | `plan-feature` § 5, after the question batch fixed scope, before the approval | hypothesis + hard constraints + Out of scope | reuse, persona flows, data & migration, failure & resources, best version, verifiability |
-| **B — design** | `plan-feature` § 5, before the approval | spec + module map + file maps | architecture, patterns, file structure |
-| **P — prototype** | prototype loop, only after a user round that is not OK (`prototype` § 5) | served index URL + `frames.tsv` + success criteria + A-items + hard constraints + taste rules + the user's notes verbatim | spec fit, persona walk, UX & taste — all three every round |
+| **A — concept** | `plan-feature` § 5, after the question batch fixed scope, before the approval | hypothesis + hard constraints + Out of scope | reuse, persona flows, data & migration, failure & resources, best version, verifiability, agent output realism |
+| **B — design** | `plan-feature` § 5, before the approval; also a discussion or grilling run, after each confirmed decision batch and before any prototype | spec + module map + file maps; discussion run: the confirmed decisions + hard constraints | architecture, patterns, file structure; discussion run: 2–3 lenses from any section by what the batch decided |
+| **P — prototype** | prototype loop (`prototype` § 5) in checked mode: before the user sees the page (`prototype`/references/checks.md) | served index URL + `frames.tsv` + success criteria + A-items + hard constraints + taste rules + the user's notes verbatim | spec fit, persona walk, UX & taste, in-app integration — all every round |
 | **C — diff** | `review-change` | the diff | owned by `review-change` (axes + visual reviewer); not a mode here |
 
 **Stage A — the orchestrator picks; the user is not asked.** Never before
@@ -48,21 +50,33 @@ Ledger `Ruling: stage A lenses <a>, <b> — <risk>`.
 | touches network, background work, permissions or an external integration | failure & resources |
 | adds a screen, flow or authoring flow | persona flows |
 | has success criteria that need a device or elapsed time to prove | verifiability |
+| shows agent-generated UI (genUI blocks, ask forms, agent replies) | agent output realism |
 | builds something sizable and the prior-art step did not run | reuse |
 
 Best version only when the user asks: it adds scope a confirmed spec cut.
 
-**Stage B — the orchestrator picks, only for architecture-heavy plans** (the
-plan adds a module or boundary, or the run is thorough): up to 3 lenses, all
-of them at thorough (blind review column:
+**Stage B — the orchestrator picks.** In `plan-feature`, only for
+architecture-heavy plans (the plan adds a module or boundary, or the run is
+thorough): up to 3 lenses, all of them at thorough (blind review column:
 `start`/references/effort-mapping.md). Nothing architectural, or fast → no
-stage B. The user is not asked; the lenses and findings show in the approval
-digest.
+stage B there. In a **discussion or grilling run**, after each confirmed
+decision batch and before any prototype: 2–3 lenses by what the batch
+decided (data → data & migration; agent-generated UI → agent output realism;
+screens or flows → persona flows; boundaries → architecture), at any effort
+level. The brief holds the confirmed decisions and hard constraints, no
+rationale. The user is not asked; the findings show as red flags in the next
+form (`start`/references/ask-forms.md), one line each, a question or an
+`assumed:` line.
 
-**Stage P — no pick.** The prototype loop calls it; all three lenses run
-each round (persona walk is not run when PROFILE names no personas). Never
-before the user's first round: the user reviews first, lenses only answer a
-reply that says something is still off.
+**Stage P — no pick; the prototype mode sets the timing**
+(`prototype`/references/checks.md). **Speed** mode (first round of a new
+question): no lens round. **Checked** mode (round 2 onward, and any
+component or feature prototype that will be integrated): 1–2 lens rounds on
+screenshots BEFORE the page goes to the user, findings fixed first; a second
+round only when the first fixed a blocking finding. All four lenses run each
+round (persona walk is not run when PROFILE names no personas), plus agent
+output realism when the UI shows agent-generated content. User findings beat
+lens findings: one that contradicts a user note or `Decision:` is dropped.
 
 ## 2. Run a stage
 
@@ -74,12 +88,14 @@ reply that says something is still off.
      no discussion, no rationale, no assumptions the lens could anchor on,
      no other lens's findings.
    - Stage B: plan.md Goal/Assumptions, the module map, the checklist's file
-     maps. Still no conversation.
+     maps (discussion run: the confirmed decisions and hard constraints).
+     Still no conversation.
    - Stage P: the checked index URL, `frames.tsv`, the spec's success
      criteria and A-items (a bug or quick fix: its expected behavior and
      DoD), hard constraints, PROFILE `## Taste rules`, the loop's
-     `Decision:` lines, and the user's notes verbatim. Lenses open the pages
-     in a browser tool when one exists, else read the HTML.
+     `Decision:` lines, and the user's notes verbatim (none on a first
+     round). Lenses open the pages in a browser tool when one exists, else
+     read the HTML; the screenshots at each target width are attached.
 2. **One fresh-context subagent per chosen lens**, all dispatched at once, no
    shared state. The dispatch prompt is: the lens name, the brief path, the
    lens file section to follow, the ABSOLUTE findings path
@@ -88,7 +104,8 @@ reply that says something is still off.
    Spawn `effort` per `start`/references/effort-mapping.md (subagent
    thinking column).
 3. **Findings format** (in the file): [lenses.md](references/lenses.md)
-   § Findings format — a claim without evidence is dropped.
+   § Findings format — a claim without evidence is dropped. Findings the
+   user sees ride the next form (`start`/references/ask-forms.md).
 4. **Not run ≠ clean.** A lens that could not be dispatched (no fresh
    subagent available), returned no file, or failed twice is **not run**. Say
    so in the digest, name the missing coverage, and never count it as zero

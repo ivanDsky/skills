@@ -36,7 +36,7 @@ a bug or quick fix before any code.
    user sees it, never shown to be rejected.
 3. Open design questions the spec left (the user has not picked a
    direction) → one exploration round per `prototype` §§ 1-3: variants,
-   screenshot-free, picked by the user. No open question → straight to the
+   speed-mode checks only (`checks.md`), picked by the user. No open question → straight to the
    contract pages; most UI features need zero or one exploration round.
 
 ## Contract pages
@@ -87,16 +87,21 @@ Route the reply:
 | Reply | Next |
 |---|---|
 | Every frame OK, "perfect", "let's go", "out of the loop" | Freeze. No lens round. |
-| First round, nameable notes only | One revision pass covering every note, re-serve, next user round listing only the changed frames. |
-| Something still feels off: a note on a frame already revised, a second not-OK round, or "off" the user cannot name | Revision of the named notes, then a lens round, then the next user round. |
+| Any other reply (nameable notes, a frame still off, "off" the user cannot name) | One revision pass covering every note, then the checked-mode lens round(s), then the next user round listing only the changed frames. |
 | "Lens feedback is irrelevant" | Restore `prototype/pre-lens/`, keep only the user-note fixes, freeze. |
 
+Contract pages are feature prototypes that will be integrated, so they run
+in checked mode (`checks.md`) before the FIRST user round too: the lens
+rounds happen before the user sees the page, never after the user already
+found what a lens would have.
+
 Lens round: copy the pages to `.scratch/<slug>/prototype/pre-lens/`, then
-run `goldfish-review` stage P on the served prototype with the user's
-verbatim notes. Every finding with evidence is fixed in the pages; a
-finding that contradicts a user `Decision:` line is dropped, never applied.
-The next user form lists each lens-driven change in one line under the
-notes it answers, so the user can judge them. Two lens rounds and the same
+run `goldfish-review` stage P on the served prototype and its screenshots,
+with the user's verbatim notes once there are any. Every finding with
+evidence is fixed in the pages; a finding that contradicts a user note or
+`Decision:` line is dropped, never applied (user findings beat lens
+findings). The user form lists each lens-driven change in one line under
+the notes it answers, so the user can judge them. Two lens rounds and the same
 frame still off → one ask with two options: freeze the closest version with
 the note as a `Decision:`, or rethink the screen (`senior-ux` question 1).
 The user ends the loop; the agent never freezes on its own judgment.
@@ -114,9 +119,7 @@ The loop's exit freezes the contract. Write
   (phone 412×915 and tablet 1280×800 by default; `--viewport` and `--scale`
   match the project's golden devices when PROFILE names them). Exit 0 =
   every PNG present at its size; then open one phone and one tablet PNG to
-  confirm they show the screen, not a blank or the switcher. This is the
-  only screenshot step in the prototype skill: exploration rounds stay
-  screenshot-free.
+  confirm they show the screen, not a blank or the switcher.
 - `acceptance.md`: one checkable line per screen × state, naming the
   reference file and what must hold
   (`- results / empty: one-line hint above the fold, no illustration —

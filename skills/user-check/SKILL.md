@@ -98,8 +98,12 @@ carries, in this order:
    with the build).
 6. One free-text field "`ok`, or feedback by id", nothing prefilled.
 
-Text only in the form; diagrams and tables go to an opened archify page or to
-chat. Feature runs also write `.scratch/<slug>/review/REVIEW.md` per
+The form follows `start`/references/ask-forms.md (text only, no tables, size
+caps, recommended option first, terms defined, an "idk" answer researched and
+stated in the next form). Steps past the size caps go to the check doc as a
+served URL and the form shows the link; diagrams go to an opened archify
+page or to chat.
+Feature runs also write `.scratch/<slug>/review/REVIEW.md` per
 [check-doc.md](references/check-doc.md) and publish it via `review-site` when
 the run's publish decision is yes. Quick tasks get the form only. An empty
 answer is silence — ask again, never continue on it.

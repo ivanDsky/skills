@@ -28,6 +28,14 @@ can correct at the approval. Never a second interview, never a silent gap.
 Flow: prior art → ask batch → spec → redesign check → lenses → checklist →
 approval → freeze → tracker issue → owner hand-off.
 
+**Discussion mode.** The user is musing, debating or says "I'm discussing"
+("not plan anything") → this flow does not start. Nothing becomes a spec,
+ticket, prototype or build until a form confirms it; log the musing as
+"discussion, not plan" (`start` § Triage). Every user
+statement stays open to correction: push back with a reference, and on "idk"
+propose the standard with the reason. Each confirmed decision batch gets
+stage B lenses before any prototype (§ 5).
+
 ## 1. Read and scan
 
 1. Read PROFILE.md (care-axes, effort, deploy targets, `changes:`), the
@@ -70,9 +78,12 @@ it must be answered first. Always-join rules:
 
 Ask through the harness ask tool in ONE call per form: short header, 2–4
 options, recommendation first and marked recommended; open questions list the
-likely answers. Context the user needs goes in the message before the call.
-Text questions only; diagrams and tables go in chat or an opened HTML, never
-inside the form. Plain-text fallback only when no ask tool exists: numbered
+likely answers. Every form follows `start`/references/ask-forms.md (text
+only, size caps, the recommended option names the well-known-app standard, a
+new term gets a one-line definition, an "idk" answer is researched and
+decided, not re-asked). Context the user needs goes in the message before
+the call; diagrams go in chat or an opened HTML. Plain-text fallback only
+when no ask tool exists: numbered
 questions where "yes" accepts the recommendation, "1-4 yes, 5: no" a complete
 answer. Never ask what the repo or PROFILE.md answers, never re-ask a settled
 decision, and a technical choice the user cannot see is an `assumed:` line,
@@ -113,8 +124,8 @@ they could not reject.
 
 When the change alters a screen, flow or motion and no approved contract
 exists (the user said prototype, or `start`'s redesign check fired), run the
-prototype loop now: `prototype` § 5 (user rounds, fresh-eyes lens rounds when
-something still feels off, freeze). Its output is the frozen contract under
+prototype loop now: `prototype` § 5 (blind lens rounds before the user sees
+each round, user rounds, freeze). Its output is the frozen contract under
 `.scratch/<slug>/contract/`, which the checklist then cites. A bug or quick
 fix needing a redesign takes the same loop before its fix. No redesign → skip.
 
@@ -124,11 +135,14 @@ Run `goldfish-review` inside this flow so findings fold into the plan the user
 approves once:
 
 - **Stage A, concept** (hypothesis + hard constraints + Out of scope):
-  0–2 lenses picked by risk (`goldfish-review` § stage A). fast → skip. Edit
+  0–2 lenses picked by risk (`goldfish-review` § stage A), agent output
+  realism first when the feature shows agent-generated UI. fast → skip. Edit
   the spec in place from the findings.
-- **Stage B, design** (spec + module map + file maps): only when the plan adds
+- **Stage B, design** (spec + module map + file maps): when the plan adds
   a module or boundary or the run is thorough. Findings become slice or
-  file-map edits.
+  file-map edits. In a discussion or grilling run it also runs after each
+  confirmed decision batch, before any prototype: 2–3 lenses, findings shown
+  in the next form as red flags.
 
 Orchestrator-run subagents; the owner never runs them. Findings never trigger a
 second interview; irreversible ones go to `grilling`.

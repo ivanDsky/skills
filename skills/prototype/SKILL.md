@@ -4,17 +4,19 @@ description: >-
   Fast throwaway prototype of ONE task as a single self-contained HTML page:
   2-3 switchable design variants judged by senior-ux method, or a clickable
   state/logic demo, opened on the user's own phone over the LAN, then ported
-  into the app; also runs the chain's prototype loop (user rounds, fresh-eyes
-  lens rounds when something still feels off, freeze) called from
-  plan-feature before the checklist, or before a fix. Several tasks → one subagent per task, one page each, plus an index
-  page. Use when the user says prototype, quick sketch, mock it up, "show me
+  into the app; also runs the chain's prototype loop (user rounds, blind lens
+  rounds before the user sees round 2 onward or any integrated prototype,
+  freeze) called from plan-feature before the checklist, or before a fix.
+  Several tasks → one subagent per task, one page each, plus an index
+  page. Component prototypes get an isolated page, a gallery of every kind
+  and state, and an in-app integration view. Use when the user says prototype, quick sketch, mock it up, "show me
   options", "would this work?", wants to see a screen or flow before it is
   built into the app, or a feature or bug fix needs a redesign first.
 interaction: mixed
-requires: [python3 (serves the page on the LAN), Chromium-family browser (contract freeze capture only)]
+requires: [python3 (serves the page on the LAN), Chromium-family browser (render smoke, lens screenshots, contract freeze capture)]
 ---
 
-> **TL;DR** One task → one throwaway HTML file in `.scratch/`, built in minutes: design questions get 2-3 structurally different variants on a switcher (senior-ux decides the method, the user picks on their phone); logic questions get buttons that drive the state with the state always visible. Small picks are ported straight into the app; big ones go through `graduate-prototype`. In the chain it runs the prototype loop (§ 5).
+> **TL;DR** One task → one throwaway HTML file in `.scratch/`, built in minutes: design questions get 2-3 structurally different variants on a switcher (senior-ux decides the method, the user picks on their phone); logic questions get buttons that drive the state with the state always visible. A first round ships fast (syntax + render smoke); round 2 onward and integrated component prototypes get blind lens rounds first. Small picks are ported straight into the app; big ones go through `graduate-prototype`. In the chain it runs the prototype loop (§ 5).
 > **Related**: skill://senior-ux (method for every design prototype), skill://emil-design-eng, skill://apple-design, skill://animation-vocabulary (taste and motion names), skill://graduate-prototype (exit for big ports), skill://start (quick vs big triage, redesign check), skill://goldfish-review (stage P lens rounds inside the loop), skill://preview-compose (the Compose port's previews), skill://wire-dev-settings (motion playground the contract needs when HTML cannot prove it)
 
 # Prototype
@@ -63,13 +65,21 @@ anti-patterns); subagents get them via the brief's checklist.
   A/B/C on "Row on Mac".
 - **Logic question** → a button per event, guided scenarios, the full state
   rendered after every action.
+- **Component that will be integrated** → three served parts: an isolated
+  component page, a gallery of every kind and state, one in-app integration
+  view ([references/checks.md](references/checks.md)).
 
 ## 3. Check, serve, ask
 
-1. Compile check only: pipe each page's inline `<script>` to
-   `node --check -` (exit 0 = parses; ~0.1 s). No headless browser, no
-   screenshots — the user judges the page directly; speed is the point.
-   The one exception is the contract freeze (§ 5), after the user's OK.
+1. Check by mode ([references/checks.md](references/checks.md)); the
+   orchestrator picks from context and states it in the message to the user.
+   **Speed**, the first round of a new question: `node --check -` per inline
+   `<script>` plus one real-browser render smoke at each target width, no
+   lens round. **Checked**, round 2 onward and any component or feature
+   prototype that will be integrated: speed checks, then 1–2 internal blind
+   lens rounds (`goldfish-review` stage P: taste + flow + in-app
+   integration) on screenshots, findings fixed BEFORE the page is served.
+   User findings beat lens findings.
 2. Serve — the rule every skill that shows the user something visual points
    to. The user looks on a tablet or phone, never at this machine.
    - Everything they should see lives in the served directory
@@ -94,10 +104,11 @@ anti-patterns); subagents get them via the brief's checklist.
      non-loopback connects for a few seconds (observed on macOS) while
      localhost answers at once. Still failing → restart the server and check
      again; an unchecked link is never sent.
-3. Ask one ask-tool form per batch (`start` § Waiting on the user): the
-   checked URLs, per page the question, the variants in one line each, and
-   "which one, or which parts of each?" The verdict is the user's (senior-ux
-   HITL gate); never pick for them, never preselect one.
+3. Ask one ask-tool form per batch (`start` § Waiting on the user,
+   `start`/references/ask-forms.md): the mode line, the checked URLs, per
+   page the question, the variants in one line each, and "which one, or which
+   parts of each?" The verdict is the user's (senior-ux HITL gate); never
+   pick for them, never preselect one.
 4. The user says they cannot see the page → check the server process is
    alive, restart it if not, re-run the curl check, and send a new ask with
    the URLs. Never argue about the old link.
@@ -130,9 +141,9 @@ first, "Prototype first? ➡️ yes"; no visible design change → no question
 and no prototype.
 [references/contract.md](references/contract.md) owns the steps — read it
 first: pages for every screen × state at phone and tablet plus a motion
-page; the loop (user round → revision → lens round only after a
-not-yet-OK reply → user round); exit on the user's OK, "let's go" or "lens
-feedback irrelevant"; freeze to `.scratch/<slug>/contract/`
+page; the loop (checked mode: lens rounds before every user round, user
+round → revision → lens round → user round); exit on the user's OK, "let's
+go" or "lens feedback irrelevant"; freeze to `.scratch/<slug>/contract/`
 (`scripts/capture_reference.py`), then an AFK build with no taste asks.
 
 Adapted from mattpocock/skills (`prototype` — throwaway-answers-a-question,
