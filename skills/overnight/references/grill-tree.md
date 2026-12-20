@@ -6,6 +6,8 @@ or the ledger already answers is skipped, never re-asked. Branches are in
 prerequisite order: a later branch joins a round only once the earlier ones
 it depends on are settled.
 
+Every grill form follows `start`/references/ask-forms.md.
+
 ## 1. Outcome
 
 - What the user holds in the morning: a build on the device, a served URL,

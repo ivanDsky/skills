@@ -10,7 +10,10 @@
     "Let me approve every results-screen frame once up front so the build can run without asking me about design",
     "Fixing this overlap bug means moving the timer off the board — mock the new layout first so I can check it before you code the fix",
     "I can't judge the hover style or the haptic strength from a render — give me 2-3 variants behind a live switch to pick by feel",
-    "Make a haptics bench with waveform ids and an intensity control in the gallery instead of guessing one value"
+    "Make a haptics bench with waveform ids and an intensity control in the gallery instead of guessing one value",
+    "Round 2 of the ask-tool prototype is going out — check it in a real browser and run blind reviewers on it, including how it fits the app, before it reaches me",
+    "Prototype the new chip component: an isolated page, a gallery of every kind and state, and one view inside the real app screen",
+    "This is the first quick sketch of a new question — just render-smoke it at phone and tablet width and send it, no lens round"
   ],
   "negative": [
     {

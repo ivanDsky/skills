@@ -19,7 +19,9 @@
     "/start streaks — once the plan is approved, hand it to an owner and let it build without asking me; bring the open decisions to the check",
     "/start leaderboard — the owner from yesterday stopped mid-feature; resume it from its resume file",
     "/start two features today: plan streaks with me, and let a backlog worker take the timer bugs meanwhile",
-    "/start the owner said ready for check on streaks — set up the check session"
+    "/start the owner said ready for check on streaks — set up the check session",
+    "I'm just musing about how containers could work, don't plan or build anything yet — push back if I'm wrong",
+    "Idk what the right default is here, what do other apps do and why?"
   ],
   "negative": [
     {
