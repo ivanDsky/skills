@@ -39,23 +39,23 @@ Who runs on what:
 
 | role | launch | model |
 |---|---|---|
-| orchestrator (the user's session: triage, `plan-feature`, `file-tickets`, check sessions, release ask) | Paseo "Omp Dev" profile | `anthropic/claude-opus-5-5` (`anthropic/claude-fable-5-2` when the user launches it for thorough design); the agent never switches it |
-| feature owner (one per feature, AFK) | Paseo agent per `lifecycle.md` § Owner launch; fallback `agent: task` | `anthropic/claude-opus-5-5`, thinking `high` |
-| backlog worker (`work-tickets` packs, AFK) | same as the owner | `anthropic/claude-opus-5-5`, thinking `high` |
-| blind range review (standard and thorough tier, once per range) | `agent: reviewer` | `anthropic/claude-opus-5-5:high`, spawn `effort: hi` |
+| orchestrator (the user's session: triage, `plan-feature`, `file-tickets`, check sessions, release ask) | Paseo "Omp Dev" profile | `anthropic/claude-opus-5-6` (`anthropic/claude-fable-5-2` when the user launches it for thorough design); the agent never switches it |
+| feature owner (one per feature, AFK) | Paseo agent per `lifecycle.md` § Owner launch; fallback `agent: task` | `anthropic/claude-opus-5-6`, thinking `high` |
+| backlog worker (`work-tickets` packs, AFK) | same as the owner | `anthropic/claude-opus-5-6`, thinking `high` |
+| blind range review (standard and thorough tier, once per range) | `agent: reviewer` | `anthropic/claude-opus-5-6:high`, spawn `effort: hi` |
 | goldfish lens (orchestrator, during `plan-feature`; stage P in the prototype loop) | `agent: reviewer` | no `model` (Sonnet high) |
 | `assess-teardown` architect | `agent: task` | `anthropic/claude-fable-5-2:high`, `hi`: fix-forward vs redesign is an open question by definition |
 | `open`-tier design question an owner hits | `agent: task`, findings back to the owner | `anthropic/claude-fable-5-2:high`, `hi` |
 | fan-out-research, code/repo questions; brief context gathering | `agent: scout` | no `model` (harness-pinned Haiku) |
 | fan-out-research, web/primary-source questions | `agent: task` | effort `fast` → `anthropic/claude-haiku-5-5:low`, spawn `effort: lo`; standard → no `model`, omit `effort`; thorough → no `model`, `hi` |
-| `skill-doctor` session grader | `agent: task` or a stateless completion | `anthropic/claude-sonnet-5-5:high`; `anthropic/claude-opus-5-5:high` when most of the graded session's own turns ran on Sonnet, so the grader is not the model under test |
+| `skill-doctor` session grader | `agent: task` or a stateless completion | `anthropic/claude-sonnet-5-6:high`; `anthropic/claude-opus-5-6:high` when most of the graded session's own turns ran on Sonnet, so the grader is not the model under test |
 
 **Cost fallback.** Baseline spend is ~$1.1k a week (bots era, week 0 of
 the weekly `skill-doctor` yardstick). When the last weekly yardstick shows
 spend more than 50% over it (> ~$1.65k), owners and backlog workers launch
 by the plan's highest slice tier instead: `mechanical`/`standard` →
-`anthropic/claude-sonnet-5-5` thinking `medium`; `deep` →
-`anthropic/claude-opus-5-5` thinking `high`; `open` → `deep` plus the
+`anthropic/claude-sonnet-5-6` thinking `medium`; `deep` →
+`anthropic/claude-opus-5-6` thinking `high`; `open` → `deep` plus the
 `open`-tier helper above. The orchestrator and the blind range review stay
 on Opus. The run plan names the fallback in one line; back to Opus owners
 after one week under the line.
