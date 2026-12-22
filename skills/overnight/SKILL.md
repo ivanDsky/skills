@@ -13,7 +13,7 @@ interaction: mixed
 requires: []
 ---
 
-> **TL;DR** Evening grill → night brief + go → owners run in AFK mode (lifecycle.md) → one morning check doc and build; Q and P entries reach the user only in the morning. Fires on "overnight" or any long unattended handoff.
+> **TL;DR** Evening grill → night brief + go → owners run in AFK mode (lifecycle.md) → one morning check doc and build; Q and P entries reach the user only in the morning. Fires on "overnight" or any long unattended handoff; a named loop starts without the grill (§ Short path).
 > **Related**: skill://grilling (round format), skill://start (chain), skill://start/references/lifecycle.md (AFK rules, owner launch, decisions.md: the night run itself), skill://plan-feature (the brief replaces its question batch), skill://user-check (the morning check is its check session), skill://goldfish-review (night gates), skill://deepr (open questions researched at night), skill://lenslp (night iterations on a look), skill://assess-teardown (stuck slices park), skill://review-site (morning doc)
 
 # Overnight
@@ -59,6 +59,25 @@ grill ─rounds─> brief ─preflight─> go ─> owners AFK ──────
    explicit yes starts it; silence, "ok" to another question or a timeout
    default never does.
 
+### Short path: a named loop
+
+"Run lenslp through the night on the whole app, up to 10 cycles" names the
+work, the method and the limit, so it is the explicit yes. Do step 1, write
+the brief from the ledger, settled decisions and the defaults below, run the
+preflight, start. Skip steps 2-4 and step 6's ask.
+
+- Evening, or the user says they are leaving → no form at all.
+- Daytime and the user is here → one form before the preflight: start
+  tonight (recommended, their words) or now; areas off limits (default
+  none). Tonight → preflight and brief now, then a wake-up for the start.
+- Defaults, each an `assumed:` line in the brief: nothing off limits; merges
+  per `ship-to-trunk` § Merge authority; stop dispatching 07:00, morning
+  check 08:00 local. The night's never-list (§ 2) holds as always.
+- A preflight item that fails and cannot be fixed → P entry; run everything
+  that does not need it.
+- No plan.md, no stage A or B lenses, no stretch list: `lenslp` § 5 is the
+  plan and names the builder.
+
 ## 2. Night run (AFK, no blocking ask)
 
 The night run is `start`/references/lifecycle.md in AFK mode: the
@@ -74,7 +93,7 @@ this skill adds only the night's overlay:
 |---|---|
 | question batch, plan approval | the brief; the plan freezes when it meets the brief's acceptance; `goldfish-review` stage A, ≤2 lenses by risk; a finding that changes scope → Q entry, default = the brief |
 | design review | stage B lenses as the brief lists (default: architecture) |
-| prototype loop (redesign check fired) | owners build the prototype pages, then the orchestrator runs `lenslp` on them (rounds as the brief lists, default per its § 1); the morning check is the first user round; slices that depend on the look wait for the morning freeze, every other slice keeps moving. Night code for the look → the grill runs the loop to its freeze before go |
+| prototype loop (redesign check fired) | owners build the prototype pages, then the orchestrator runs `lenslp` on them (up to the brief's cap, default 5, its § 5); the morning check is the first user round; slices that depend on the look wait for the morning freeze, every other slice keeps moving. Night code for the look → the grill runs the loop to its freeze before go |
 | open "what does good look like" question | `deepr` as the brief lists; its `merge.md` feeds the night's prototype; a choice only the user can make → Q entry, default = its recommendation |
 | `user-check` try-it | the morning check |
 | merges | per the brief's delivery line: dark slices merge through the lane, PRs only the user may merge stay open and listed |
@@ -91,7 +110,12 @@ Overlay rules:
 - All lanes parked, budget spent, or 1 hour before the morning time → stop
   dispatching, owners report, build the morning check.
 - No message to the user until the morning check; state lives in the ledger,
-  `decisions.md` and `resume.md`.
+  `decisions.md` and `resume.md`, for a lens loop also `cycles.md`, updated
+  after every step. After every compaction read them, the brief and the
+  running skill again, then go on; the third one at night → no rollover.
+- Clock: a wake-up is a Paseo heartbeat with `maxRuns: 1`, else one
+  background `sleep <seconds>` job. Finished early → build the morning check,
+  set a wake-up for the morning time, send the ask then.
 
 ## 3. Morning check
 

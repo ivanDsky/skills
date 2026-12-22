@@ -44,7 +44,9 @@ stop. Before code, write a root-cause note into the ledger (and the ticket):
 
 No gate named → the note is incomplete and the worker does not proceed. The
 reviewer (`review-change`) checks the note when present. A backlog worker in a
-pack stops that ticket (ledgered `Ruling:`) and continues with the next; a
+pack stops that ticket (ledgered `Ruling:`, `set <id> --state
+ready-for-human`) and continues with the next; in a `lenslp` loop it writes
+the note and fixes, unless the ticket says the same fault came back; a
 feature owner logs it and continues only after the note exists. Skipping the
 ladder below because "it is obviously the same bug" is the failure this wire
 exists to catch.

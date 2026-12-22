@@ -76,10 +76,10 @@ anti-patterns); subagents get them via the brief's checklist.
    **Speed**, the first round of a new question: `node --check -` per inline
    `<script>` plus one real-browser render smoke at each target width, no
    lens round. **Checked**, round 2 onward and any component or feature
-   prototype that will be integrated: speed checks, then `lenslp` (1–3 blind
-   rounds with the `goldfish-review` stage P lenses, findings fixed) BEFORE
+   prototype that will be integrated: speed checks, then `lenslp` (one blind
+   round by default, count per its § 1, with the `goldfish-review` stage P lenses, findings fixed) BEFORE
    the page is served. User findings beat lens findings. The user rejected
-   the same thing twice → `deepr` first, then a structurally different
+   the same thing twice and nobody knows why → `deepr` first, then a structurally different
    version, then `lenslp`.
 2. Serve — the rule every skill that shows the user something visual points
    to. The user looks on a tablet or phone, never at this machine.

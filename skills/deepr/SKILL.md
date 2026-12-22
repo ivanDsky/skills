@@ -13,12 +13,9 @@ requires: []
 ---
 
 > **TL;DR** One open question → measure first, 2-5 fresh researchers on different angles, one merged and ranked recommendation on disk. Runs alone (`/deepr <question>`) or inside `start`, `prototype` and `overnight`.
-> **Related**: skill://research (one narrow question, one agent), skill://fan-out-research (declared `Unknowns:` lines of a plan), skill://lenslp (iterate on what gets built from the result), skill://goldfish-review (blind lenses on a concept or design), skill://start (model routing, voice)
+> **Related**: skill://fan-out-research (declared `Unknowns:` lines of a plan), skill://lenslp (iterate on what gets built from the result), skill://goldfish-review (blind lenses on a concept or design), skill://start (model routing, voice)
 
 # Deep research
-
-Turns "this is not good, find out what good is" into one page with a ranked
-recommendation. Findings live in files; chat replies are status.
 
 **Run alone:** needs only the question. No PROFILE.md, plan or ticket
 required; no slug yet → take one from the question, files go to
@@ -31,8 +28,7 @@ assumption in the brief.
    standard, not a summary of them.
 2. List what is settled; agents do not reopen it.
 3. Measure the own thing where it can be measured: font sizes on one screen,
-   seconds, counts, errors. The number often confirms the complaint before
-   research starts.
+   seconds, counts, errors.
 4. Earlier research on disk (`.scratch/**/research*`, `docs/`) → named in the
    brief as "read, do not repeat".
 5. Visual or runnable subject → freeze a copy for the agents; the original
@@ -49,10 +45,10 @@ Done when: every angle in step 2 can be written as one question.
 | outside structure | how the best products and published studies solve it: 3-4 structurally different models, not styles |
 | own system vs outside | what the code or tokens really contain (file:line), what others use, a proposal in numbers |
 | one hard part | rules, sizes, limits, edge cases in depth |
-| blind diagnosis (1-2) | the THREE root causes by weight and the principle that repairs each; never a bug list |
+| blind diagnosis (1-2), only when something exists and was judged not good | the THREE root causes by weight and the principle that repairs each; never a bug list |
 
 Two angles that would open the same sources are one angle. Only one angle
-left → `research` instead. After a second rejection by the user, blind
+left → one fresh subagent with the § 3 brief, no merge file. After a second rejection by the user, blind
 diagnosis is mandatory.
 
 ## 3. Brief and dispatch
@@ -82,8 +78,8 @@ measuring.
 2. Open the 2-3 citations that carry the recommendation. Dead or wrong → that
    claim is dropped.
 3. Write `merge.md`: agreement · disagreements with a ruling and its reason ·
-   dropped because it contradicts the user's words · recommendation in
-   numbers · still unknown. At most 3 root causes; a long list hides them.
+   dropped because it contradicts the user's words · ranked options, the
+   first one recommended, in numbers where numbers decide · still unknown. At most 3 root causes; a long list hides them.
 4. Inside a run: settled facts go into the plan with a link, one ledger line.
 
 ## 5. Hand over

@@ -41,7 +41,7 @@ Every grill form follows `start`/references/ask-forms.md.
   unless the look is the night's main deliverable.
 - Something rejected before, or nobody knows what good looks like → offer
   `deepr` first, then a prototype with `lenslp`; the brief names the
-  question and the number of rounds (default 2, up to 3).
+  question and the cap on rounds (default 5, stops early when clean).
 
 ## 5. Architecture and seams
 

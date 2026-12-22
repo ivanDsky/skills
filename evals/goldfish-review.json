@@ -6,11 +6,9 @@
     "Run a blind review of the design before we freeze the plan",
     "Have a few independent reviewers poke holes in the concept: reuse, failure modes, data migration",
     "Scope is confirmed — pick the two riskiest lenses and challenge the concept before the plan is approved",
-    "I gave notes on the prototype twice and the results screen still feels off — get fresh reviewers to click through it and fix what they find",
     "We just confirmed the decision batch — run a few blind lenses on those decisions before any prototype so we can see the red flags",
     "Remember to run blind goldfish after our decisions are made, not only when the plan is ready",
-    "The ask tool lets the agent fill the question and options — have a fresh reviewer feed it three realistic bad LLM outputs and see how they render",
-    "Round 2 of the prototype is ready — run blind reviewers on screenshots first and fix what they find before I see it"
+    "The ask tool lets the agent fill the question and options — have a fresh reviewer feed it three realistic bad LLM outputs and see how they render"
   ],
   "negative": [
     {
@@ -32,6 +30,14 @@
     {
       "prompt": "Show me only the UX-visible assumptions in the spec and post the checkpoint",
       "owner": "plan-feature"
+    },
+    {
+      "prompt": "I gave notes on the prototype twice and the results screen still feels off — get fresh reviewers to click through it and fix what they find",
+      "owner": "lenslp"
+    },
+    {
+      "prompt": "The page is built, loop blind reviewers over it and fix what they find before I see it",
+      "owner": "lenslp"
     }
   ]
 }

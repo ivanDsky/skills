@@ -1,17 +1,16 @@
 ---
 name: goldfish-review
 description: >-
-  Challenge a feature concept (stage A, after the question batch fixed scope), a
-  design (stage B, before the plan is frozen, or after a confirmed decision
-  batch in a grilling run) or a served prototype before the user sees it
-  (stage P) with fresh-context subagents that never saw the conversation —
+  Challenge a feature concept (stage A, after the question batch fixed scope) or
+  a design (stage B, before the plan is frozen, or after a confirmed decision
+  batch in a grilling run) once, with fresh-context subagents that never saw the conversation —
   one lens each: reuse, persona flows, data and migration, failure and
   resources, best version, verifiability, agent output realism; architecture,
-  patterns, file structure; spec fit, persona walk, UX and taste, in-app
-  integration. Use when the user asks for fresh eyes, a blind review, a
+  patterns, file structure. Use when the user asks for fresh eyes, a blind review, a
   devil's advocate, red flags or second opinion on a plan or decisions, when
-  plan-feature reaches its lens step, a decision batch was just confirmed, or
-  the prototype loop calls a lens round.
+  plan-feature reaches its lens step, or a decision batch was just confirmed.
+  Iterating on a prototype, screen or text is lenslp, which borrows the
+  stage P lenses from here.
 interaction: mixed
 requires: []
 ---
@@ -34,7 +33,7 @@ multiplied.
 |---|---|---|---|
 | **A — concept** | `plan-feature` § 5, after the question batch fixed scope, before the approval | hypothesis + hard constraints + Out of scope | reuse, persona flows, data & migration, failure & resources, best version, verifiability, agent output realism |
 | **B — design** | `plan-feature` § 5, before the approval; also a discussion or grilling run, after each confirmed decision batch and before any prototype | spec + module map + file maps; discussion run: the confirmed decisions + hard constraints | architecture, patterns, file structure; discussion run: 2–3 lenses from any section by what the batch decided |
-| **P — prototype** | prototype loop (`prototype` § 5) in checked mode: before the user sees the page (`prototype`/references/checks.md) | served index URL + `frames.tsv` + success criteria + A-items + hard constraints + taste rules + the user's notes verbatim | spec fit, persona walk, UX & taste, in-app integration — all every round |
+| **P — prototype** | prototype loop (`prototype` § 5) in checked mode: before the user sees the page (`prototype`/references/checks.md) | served index URL + `frames.tsv` + success criteria + A-items + hard constraints + taste rules + the user's notes verbatim | spec fit, persona walk, UX & taste, in-app integration — 2-4 per round |
 | **C — diff** | `review-change` | the diff | owned by `review-change` (axes + visual reviewer); not a mode here |
 
 **Stage A — the orchestrator picks; the user is not asked.** Never before
@@ -72,13 +71,20 @@ form (`start`/references/ask-forms.md), one line each, a question or an
 (`prototype`/references/checks.md). **Speed** mode (first round of a new
 question): no lens round. **Checked** mode (round 2 onward, and any
 component or feature prototype that will be integrated): `lenslp` runs the
-rounds (1–3, its § 1) on screenshots BEFORE the page goes to the user,
-findings fixed first. All four lenses run each
-round (persona walk is not run when PROFILE names no personas), plus agent
-output realism when the UI shows agent-generated content. User findings beat
+rounds (count per its § 1, one by default) on screenshots BEFORE the page goes to the user,
+findings fixed first. Its brief also holds the index URL, `frames.tsv`, the
+spec's success criteria and A-items (a bug or quick fix: its expected
+behavior and DoD), hard constraints, PROFILE `## Taste rules`, the loop's
+`Decision:` lines and the screenshots at each target width. Output lands as
+page fixes, never as spec scope. 2-4 lenses per
+round, by what the page risks; one always plays the page (persona walk, or
+`lenslp`'s *use* lens when PROFILE names no personas); agent output realism
+when the UI shows agent-generated content. User findings beat
 lens findings: one that contradicts a user note or `Decision:` is dropped.
 
 ## 2. Run a stage
+
+Stages A and B only; stage P runs by `lenslp` § 3.
 
 1. **Write the brief file** `.scratch/<slug>/goldfish/brief.md`:
    - Stage A: the **hypothesis** — 2-3 sentences on what is being built and
@@ -90,12 +96,6 @@ lens findings: one that contradicts a user note or `Decision:` is dropped.
    - Stage B: plan.md Goal/Assumptions, the module map, the checklist's file
      maps (discussion run: the confirmed decisions and hard constraints).
      Still no conversation.
-   - Stage P: the checked index URL, `frames.tsv`, the spec's success
-     criteria and A-items (a bug or quick fix: its expected behavior and
-     DoD), hard constraints, PROFILE `## Taste rules`, the loop's
-     `Decision:` lines, and the user's notes verbatim (none on a first
-     round). Lenses open the pages in a browser tool when one exists, else
-     read the HTML; the screenshots at each target width are attached.
 2. **One fresh-context subagent per chosen lens**, all dispatched at once, no
    shared state. The dispatch prompt is: the lens name, the brief path, the
    lens file section to follow, the ABSOLUTE findings path
@@ -127,8 +127,7 @@ lens findings: one that contradicts a user note or `Decision:` is dropped.
    reversible default and listed in the approval digest; a finding that adds scope beyond the confirmed
    Solution → declined, reason `scope confirmed`, unless the user reopens
    it. Stage B output lands as slice edits or file-map changes — never a
-   second interview batch. Stage P output lands as page fixes, never as
-   spec scope; the loop owns what the user sees next.
+   second interview batch.
 
 ## 3. Anti-patterns
 

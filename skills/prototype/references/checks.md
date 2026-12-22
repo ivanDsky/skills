@@ -24,7 +24,7 @@ signal fired 5 times, expiry eating typed text).
 3. `lenslp` on the served pages and the screenshots, with the
    `goldfish-review` stage P lenses (spec fit, persona walk, UX & taste,
    in-app integration; agent output realism when an agent fills the UI).
-   Its § 1 table sets the rounds: 1–3, more only when really needed.
+   Its § 1 table sets the rounds.
 4. Findings fixed BEFORE the page goes to the user. The user's findings
    beat lens findings: a lens finding that contradicts a user note or a
    `Decision:` is dropped.

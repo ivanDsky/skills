@@ -166,7 +166,7 @@ release question.
 
 ## Orchestrator rollover
 
-The third compaction of the orchestrator session → at the next boundary
+The third compaction of the orchestrator session (not at night: `overnight` § 2) → at the next boundary
 (owner report in, or plan freeze), update the resume file, then end the turn
 with `blocked on you: fresh session — type /new, then send "Resume <slug>
 from .scratch/<slug>/resume.md"`. Once per boundary at most. `/new` keeps

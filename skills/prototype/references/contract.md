@@ -87,7 +87,8 @@ Route the reply:
 | Reply | Next |
 |---|---|
 | Every frame OK, "perfect", "let's go", "out of the loop" | Freeze. No lens round. |
-| Any other reply (nameable notes, a frame still off, "off" the user cannot name) | One revision pass covering every note, then the checked-mode lens round(s), then the next user round listing only the changed frames. |
+| Any other reply except the next row (nameable notes, a frame still off, "off" the user cannot name) | One revision pass covering every note, then the checked-mode lens round(s), then the next user round listing only the changed frames. |
+| Second rejection of the same screen without a nameable cause ("still not good") | `prototype` § 3 step 1: `deepr`, a structurally different version, `lenslp`, then the next user round. |
 | "Lens feedback is irrelevant" | Restore `prototype/pre-lens/`, keep only the user-note fixes, freeze. |
 
 Contract pages are feature prototypes that will be integrated, so they run
@@ -98,12 +99,12 @@ found what a lens would have.
 Lens rounds: copy the pages to `.scratch/<slug>/prototype/pre-lens/`, then
 run `lenslp` with the `goldfish-review` stage P lenses on the served
 prototype and its screenshots,
-with the user's verbatim notes once there are any. Every finding with
-evidence is fixed in the pages; a finding that contradicts a user note or
+with the user's verbatim notes once there are any. Accepted
+findings are fixed in the pages; a finding that contradicts a user note or
 `Decision:` line is dropped, never applied (user findings beat lens
 findings). The user form lists each lens-driven change in one line under
-the notes it answers, so the user can judge them. `lenslp` stopped and the
-same frame is still off for the user → one ask with two options: freeze the
+the notes it answers, so the user can judge them. A frame rejected
+twice with notes you can name → one ask with two options: freeze the
 closest version with the note as a `Decision:`, or rethink the screen
 (`deepr`, then a structurally different version).
 The user ends the loop; the agent never freezes on its own judgment.
