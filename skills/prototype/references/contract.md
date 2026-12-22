@@ -95,15 +95,17 @@ in checked mode (`checks.md`) before the FIRST user round too: the lens
 rounds happen before the user sees the page, never after the user already
 found what a lens would have.
 
-Lens round: copy the pages to `.scratch/<slug>/prototype/pre-lens/`, then
-run `goldfish-review` stage P on the served prototype and its screenshots,
+Lens rounds: copy the pages to `.scratch/<slug>/prototype/pre-lens/`, then
+run `lenslp` with the `goldfish-review` stage P lenses on the served
+prototype and its screenshots,
 with the user's verbatim notes once there are any. Every finding with
 evidence is fixed in the pages; a finding that contradicts a user note or
 `Decision:` line is dropped, never applied (user findings beat lens
 findings). The user form lists each lens-driven change in one line under
-the notes it answers, so the user can judge them. Two lens rounds and the same
-frame still off → one ask with two options: freeze the closest version with
-the note as a `Decision:`, or rethink the screen (`senior-ux` question 1).
+the notes it answers, so the user can judge them. `lenslp` stopped and the
+same frame is still off for the user → one ask with two options: freeze the
+closest version with the note as a `Decision:`, or rethink the screen
+(`deepr`, then a structurally different version).
 The user ends the loop; the agent never freezes on its own judgment.
 
 ## Freeze

@@ -19,6 +19,7 @@ Executor: AFK owners launched by this session (lifecycle.md § Owner launch).
 In: <items, ticket ids>
 Out: <named neighbours>
 Stretch (in order): <items> | none
+Research and lens loops: deepr <question> | lenslp <page>, <1-3> rounds | none
 
 ## Acceptance
 T1 <entry point> → <action> → <expected>

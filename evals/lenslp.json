@@ -1,0 +1,27 @@
+{
+  "skill": "lenslp",
+  "positive": [
+    "lenslp this prototype, 2 rounds",
+    "Run a lens loop on the settings screen until nothing blocking is left",
+    "Do a couple of iterations with lenses on this before you show it to me again",
+    "I did not like the last version, iterate with blind reviewers and fix what they find, up to three rounds"
+  ],
+  "negative": [
+    {
+      "prompt": "Get fresh eyes on this feature idea once before we write the spec",
+      "owner": "goldfish-review"
+    },
+    {
+      "prompt": "Review the finished diff before we ship",
+      "owner": "review-change"
+    },
+    {
+      "prompt": "Show me three options for the new home screen",
+      "owner": "prototype"
+    },
+    {
+      "prompt": "Find out how the best products solve this, with sources",
+      "owner": "deepr"
+    }
+  ]
+}

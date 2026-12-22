@@ -1,0 +1,27 @@
+{
+  "skill": "deepr",
+  "positive": [
+    "deepr: how should a long conversation with an agent be laid out so I can find my way in it?",
+    "Do deep research on this, it is slightly better now but not near what is good",
+    "Research this properly: how do the best apps handle onboarding, with studies and real products",
+    "I rejected this screen twice and we do not know why it feels wrong, find out the root causes and what good looks like"
+  ],
+  "negative": [
+    {
+      "prompt": "Look up in the official docs how Room auto-migrations handle renamed columns",
+      "owner": "research"
+    },
+    {
+      "prompt": "plan.md declares two Unknowns for slice S4, fan them out before the slice starts",
+      "owner": "fan-out-research"
+    },
+    {
+      "prompt": "The app crashes when I rotate the tablet, find out why",
+      "owner": "diagnose-bug"
+    },
+    {
+      "prompt": "Iterate on this page with blind reviewers for two rounds",
+      "owner": "lenslp"
+    }
+  ]
+}

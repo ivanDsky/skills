@@ -39,6 +39,9 @@ Every grill form follows `start`/references/ask-forms.md.
   look), or build the prototype at night and make the morning check the
   first round (look-dependent tickets wait). Recommend the morning round
   unless the look is the night's main deliverable.
+- Something rejected before, or nobody knows what good looks like → offer
+  `deepr` first, then a prototype with `lenslp`; the brief names the
+  question and the number of rounds (default 2, up to 3).
 
 ## 5. Architecture and seams
 

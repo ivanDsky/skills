@@ -71,9 +71,9 @@ form (`start`/references/ask-forms.md), one line each, a question or an
 **Stage P — no pick; the prototype mode sets the timing**
 (`prototype`/references/checks.md). **Speed** mode (first round of a new
 question): no lens round. **Checked** mode (round 2 onward, and any
-component or feature prototype that will be integrated): 1–2 lens rounds on
-screenshots BEFORE the page goes to the user, findings fixed first; a second
-round only when the first fixed a blocking finding. All four lenses run each
+component or feature prototype that will be integrated): `lenslp` runs the
+rounds (1–3, its § 1) on screenshots BEFORE the page goes to the user,
+findings fixed first. All four lenses run each
 round (persona walk is not run when PROFILE names no personas), plus agent
 output realism when the UI shows agent-generated content. User findings beat
 lens findings: one that contradicts a user note or `Decision:` is dropped.

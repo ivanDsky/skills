@@ -14,7 +14,7 @@ requires: []
 ---
 
 > **TL;DR** Evening grill → night brief + go → owners run in AFK mode (lifecycle.md) → one morning check doc and build; Q and P entries reach the user only in the morning. Fires on "overnight" or any long unattended handoff.
-> **Related**: skill://grilling (round format), skill://start (chain), skill://start/references/lifecycle.md (AFK rules, owner launch, decisions.md: the night run itself), skill://plan-feature (the brief replaces its question batch), skill://user-check (the morning check is its check session), skill://goldfish-review (night gates), skill://assess-teardown (stuck slices park), skill://review-site (morning doc)
+> **Related**: skill://grilling (round format), skill://start (chain), skill://start/references/lifecycle.md (AFK rules, owner launch, decisions.md: the night run itself), skill://plan-feature (the brief replaces its question batch), skill://user-check (the morning check is its check session), skill://goldfish-review (night gates), skill://deepr (open questions researched at night), skill://lenslp (night iterations on a look), skill://assess-teardown (stuck slices park), skill://review-site (morning doc)
 
 # Overnight
 
@@ -74,7 +74,8 @@ this skill adds only the night's overlay:
 |---|---|
 | question batch, plan approval | the brief; the plan freezes when it meets the brief's acceptance; `goldfish-review` stage A, ≤2 lenses by risk; a finding that changes scope → Q entry, default = the brief |
 | design review | stage B lenses as the brief lists (default: architecture) |
-| prototype loop (redesign check fired) | owners build the prototype pages; the morning check is the first user round; slices that depend on the look wait for the morning freeze, every other slice keeps moving; no lens round at night (lenses only follow a user round). Night code for the look → the grill runs the loop to its freeze before go |
+| prototype loop (redesign check fired) | owners build the prototype pages, then the orchestrator runs `lenslp` on them (rounds as the brief lists, default per its § 1); the morning check is the first user round; slices that depend on the look wait for the morning freeze, every other slice keeps moving. Night code for the look → the grill runs the loop to its freeze before go |
+| open "what does good look like" question | `deepr` as the brief lists; its `merge.md` feeds the night's prototype; a choice only the user can make → Q entry, default = its recommendation |
 | `user-check` try-it | the morning check |
 | merges | per the brief's delivery line: dark slices merge through the lane, PRs only the user may merge stay open and listed |
 | release, flag flip, prod deploy, anything public, data deletion | never; park as P |

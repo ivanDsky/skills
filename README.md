@@ -59,6 +59,8 @@ feedback session ──file──> backlog ──claim pack──> backlog worke
 `user-check` (the check session: one build from main, one form with the owner's decisions log; feedback relayed verbatim) ·
 `review-change` (mechanical gates + one blind dual-verdict range review per feature) ·
 `deliver` (build identity, deploy targets, PR bodies as a 2-minute read, per-slice `gh stack`, the release PR) · `map-codebase` · `fan-out-research` ·
+`deepr` (deep research: one open question → measure first, 2-5 angles with fresh researchers plus blind root-cause diagnosis, one ranked recommendation; runs alone) ·
+`lenslp` (lens loop: 1-3 rounds of blind lenses with real tasks, fixed by one builder, before you see it; runs alone) ·
 `graduate-prototype` · `assess-teardown` · `init-profile` · `integrate-skill` ·
 `diagnose-bug` (bug reports: evidence ladder, user-time-last) ·
 `file-tickets` (feedback session: deduplicated backlog tickets, batched hands-on checks; never implements) ·

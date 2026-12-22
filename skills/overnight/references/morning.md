@@ -19,7 +19,8 @@ T2 ...
 T1 <entry point> → <action> → expect <result>   (from the brief)
 
 ## Screens / Motion / Architecture
-(as in the check doc; only what changed)
+(as in the check doc; only what changed; per `lenslp` page one line: rounds
+run, what the lenses changed, what is still weak)
 
 ## Defaults I took (reply "Qn no" to undo)
 Q1 <question> → took <default>; "no" reverts <commit/ticket>, then <what changes>
