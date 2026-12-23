@@ -4,7 +4,9 @@ Read before writing any ask-tool form, in any skill (planning batch, check
 form, prototype verdict, lens findings, approvals). The user reads forms on a
 phone or tablet in a client that renders only a subset of HTML; a form that
 is hard to read costs a round ("still hard to read on this amount of
-points", "I forgot what block is", "what are industry standards").
+points", "I forgot what block is", "what are industry standards"). While the
+project has an ask agent (`ask-agent`), only it writes forms; everyone else
+gives it the content these rules need: plain context, options, the standard.
 
 ## Render
 

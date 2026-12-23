@@ -102,7 +102,9 @@ this skill adds only the night's overlay:
 
 Overlay rules:
 - No night pings: Q and P entries reach the user only in the morning check,
-  and the ask tool never runs at night. The orchestrator ends no turn
+  and neither the ask tool nor the ask queue (`ask-agent`) is used at night.
+  An ask agent already running → `ask_queue.py list` shows nothing waiting
+  before go. The orchestrator ends no turn
   waiting on the user.
 - The user answers during the night → persist it as a `Decision:` line
   first; a "no" to Qn reverts and redoes the Qn work before anything else.

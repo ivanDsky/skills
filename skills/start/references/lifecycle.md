@@ -16,8 +16,12 @@ session only.
 - **Orchestrator**: the user's session (omp in Paseo, Opus). Triage,
   `plan-feature`, prototype loop, goldfish lenses, `file-tickets`, check
   sessions (`user-check`), the release question, every ask, every approval.
-  Only the orchestrator talks to the user (start § Waiting on the user).
-  It never builds a feature slice itself.
+  Only the orchestrator talks to the user (start § Waiting on the user),
+  and through the ask agent while one runs. It never builds a feature slice
+  itself.
+- **Ask agent** (`ask-agent`): one per project, its own worktree. Shows the
+  user the queued questions and notes and sends the answers back; decides and
+  builds nothing. Does not count against the owner limit.
 - **Feature owner**: one agent per frozen plan, its own worktree, AFK. Builds
   `plan.md`'s checklist in order in one context (`implement`), lands each
   dark slice through the lane, dispatches the one blind range review,
@@ -37,6 +41,8 @@ Models and tiers: effort-mapping.md § Tier → agent and model.
 
 Preferred, in Paseo:
 
+0. `ask_queue.py start` (`ask-agent` § Start and stop), so no form blocks
+   this session while owners run. Not for an `overnight` run.
 1. Isolation: Paseo `create_workspace` with isolation `worktree`, or
    `git worktree add <path> -b <slug> origin/main` after `git fetch`.
 2. `list_profiles`, take the `Omp Dev` profile, copy its provider, model,
@@ -63,7 +69,7 @@ Owner for <slug>. Plan (frozen, binding): <abs>/.scratch/<slug>/plan.md
 Paths (main checkout, absolute): resume <abs>/.scratch/<slug>/resume.md; decisions <abs>/.scratch/<slug>/decisions.md; ledger <abs>/.scratch/<slug>/ledger.md; renders <abs>/.scratch/<slug>/renders/
 Read first: resume.md if it exists; the plan; `grep '^Decision:'` on the ledger; PROFILE.md.
 Method: skill://implement (your whole loop). You are AFK: never ask the user, never post chat.
-Open decision: reversible → default + Q entry; irreversible or never-list → P entry, other work continues
+Open decision: reversible → default + Q entry; irreversible or never-list → P entry (and the ask queue, skill://ask-agent § Asker, while an ask agent runs), other work continues
 (lifecycle.md § AFK rules). Keep going until the checklist is done or every remaining slice is parked.
 <hard-rules block, verbatim>
 Done: reply ≤10 lines: `ready for check` | `blocked`; slices landed (PR numbers); the decisions-log summary
@@ -90,7 +96,10 @@ wins:
    anything public, data deletion, force-push to `main`, money, live
    changes per `ship-to-trunk` § Merge authority) or outside the plan's
    envelope → `Pn` park entry. That slice stops; every other slice that
-   does not depend on it continues.
+   does not depend on it continues. An ask agent running (daytime only) →
+   also `ask_queue.py add` it (`approval: true` when it is irreversible or on
+   the never list); the answer comes straight to you. Q entries stay in the
+   log for the check session.
 
 Further rules: every slice lands in the lane or is parked; all slices
 parked → report `blocked` at once. A slice failing two fix rounds →
@@ -122,7 +131,8 @@ Status: parked | released (<date>)
 ```
 
 Ids never repeat inside a feature. The orchestrator turns open Q and P
-entries into the check form (`user-check`): `Qn no` reverts the tagged work,
+entries not yet answered through the queue into the check form
+(`user-check`): `Qn no` reverts the tagged work,
 `Pn yes` releases the parked slice.
 
 ## Resume file
@@ -179,7 +189,7 @@ finds them by label `skills.ticket`.
 
 The better-paseo Tasks board, no plugin code. Sessions launched through the
 `Omp Dev` profile nest their subagents as child cards (helpers under their
-owner). Labels `skills.role` (`orchestrator|owner|backlog`) and
+owner). Labels `skills.role` (`orchestrator|owner|backlog|ask`) and
 `skills.ticket`; titles `[owner #42] <slug>`, `[backlog] <filter>`. Owner
 reports are read from the agent's last message, never polled: idle → wait.
 

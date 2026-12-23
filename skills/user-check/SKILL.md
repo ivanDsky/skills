@@ -98,6 +98,10 @@ carries, in this order:
    with the build).
 6. One free-text field "`ok`, or feedback by id", nothing prefilled.
 
+Ask agent running (`ask-agent`) → the form is one `ask_queue.py add`: items
+1–6 as questions under one topic, the wording and order above kept, the
+reply comes back as messages.
+
 The form follows `start`/references/ask-forms.md (text only, no tables, size
 caps, recommended option first, terms defined, an "idk" answer researched and
 stated in the next form). Steps past the size caps go to the check doc as a

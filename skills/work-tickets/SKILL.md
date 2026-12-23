@@ -153,7 +153,8 @@ is waiting in the feedback session (`file-tickets` § 3).
 
 ## Rules
 
-- Only the orchestrator (or the user's own session) calls the ask tool. A
+- Only the orchestrator (or the user's own session) calls the ask tool, and
+  only the ask agent while one runs (`ask-agent`; the hook says so). A
   backlog worker launched AFK logs Q and P entries (`lifecycle.md` § AFK
   rules) and keeps moving. Stop the run only for an irreversible or
   destructive operation: park it as a `Pn` and take the next ticket.
