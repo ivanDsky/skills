@@ -11,6 +11,9 @@ points", "I forgot what block is", "what are industry standards").
 - Text only. No `<table>` (rows show as `a | b | c`), no `<b>` or `<code>`
   carrying meaning (some clients render them invisibly), no nested lists. A
   diagram or table goes in an opened page or in chat, linked from the form.
+- Pictures the question is about go in a served page linked from the form.
+  Pictures in chat text before the form may never reach the user
+  ([chat-images.md](chat-images.md)).
 - Toggle controls (booldeck) can come back empty: use checkboxes or radios.
 - Plain prose, no internal ids; explain through the user's own domain.
 

@@ -50,6 +50,7 @@ in one line and never restates it.
 |---|---|
 | Voice | this file § Voice |
 | Asks, digests, consent ledger | this file § Waiting on the user |
+| Pictures in a chat reply | [Pictures in chat](references/chat-images.md) |
 | AFK defaults, decisions log, owner launch, board labels | [Lifecycle](references/lifecycle.md) |
 | Model routing, effort, review tiers | [Effort mapping](references/effort-mapping.md) |
 | Merge authority (what an agent merges, what the user approves) | `ship-to-trunk` § Merge authority |
@@ -102,7 +103,9 @@ can clear.
   answers, interrupted asks); a diagram goes in a served page linked from it.
 - Visual context (a prototype, design options, drawings, screenshots, a
   review page) reaches the user only as a served, checked URL — they are on
-  a tablet or phone (`prototype` § 3 Serve, before the ask).
+  a tablet or phone (`prototype` § 3 Serve, before the ask). Exception: a few
+  still pictures only to look at, as `VP8X` WebP, in the final message of the
+  turn (references/chat-images.md).
 - Read PROFILE.md `## Consent ledger` before every ask: what it
   pre-approves is done, not asked. The user delegates a class of asks ("do
   it yourself", "deploy it yourself", "you pick") → append it as a
