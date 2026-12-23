@@ -50,7 +50,7 @@ in one line and never restates it.
 |---|---|
 | Voice | this file § Voice |
 | Asks, digests, consent ledger | this file § Waiting on the user |
-| Pictures in a chat reply | [Pictures in chat](references/chat-images.md) |
+| Pictures: opening one (hard rule: only through `scripts/look.sh`), showing one in a reply | [Pictures in chat](references/chat-images.md) |
 | AFK defaults, decisions log, owner launch, board labels | [Lifecycle](references/lifecycle.md) |
 | Model routing, effort, review tiers | [Effort mapping](references/effort-mapping.md) |
 | Merge authority (what an agent merges, what the user approves) | `ship-to-trunk` § Merge authority |
