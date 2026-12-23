@@ -195,7 +195,7 @@ in their normal AFK mode, and its morning check is a `user-check` session.
    over Discussion and every class below, whatever the size. Runs by itself in this session:
    no PROFILE.md, plan or owner. `lenslp` includes its own fixes; a `deepr`
    result comes back through this list only when the user wants it built.
-   `lenslp` through the night → `overnight` § Short path: no grill, no owners.
+   `lenslp` through the night → `overnight`, with its grill.
 0. **Backlog session** — the ask is feedback, bugs or ideas to file for
    later, or a request to check what merged → `file-tickets`. The ask is
    to pick up backlog work ("pick up tickets in leaderboard", "take #42")

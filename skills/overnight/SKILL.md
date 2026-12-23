@@ -13,7 +13,7 @@ interaction: mixed
 requires: []
 ---
 
-> **TL;DR** Evening grill → night brief + go → owners run in AFK mode (lifecycle.md) → one morning check doc and build; Q and P entries reach the user only in the morning. Fires on "overnight" or any long unattended handoff; a named loop starts without the grill (§ Short path).
+> **TL;DR** Evening grill → night brief + go → owners run in AFK mode (lifecycle.md) → one morning check doc and build; Q and P entries reach the user only in the morning. Fires on "overnight" or any long unattended handoff; a `lenslp` night is grilled the same way (§ 1, last part).
 > **Related**: skill://grilling (round format), skill://start (chain), skill://start/references/lifecycle.md (AFK rules, owner launch, decisions.md: the night run itself), skill://plan-feature (the brief replaces its question batch), skill://user-check (the morning check is its check session), skill://goldfish-review (night gates), skill://deepr (open questions researched at night), skill://lenslp (night iterations on a look), skill://assess-teardown (stuck slices park), skill://review-site (morning doc)
 
 # Overnight
@@ -57,26 +57,27 @@ grill ─rounds─> brief ─preflight─> go ─> owners AFK ──────
    `Decision: overnight <slug> — …` ledger line, then one ask with the
    ≤15-line digest: "Start the night run? Morning check at <time>." Only an
    explicit yes starts it; silence, "ok" to another question or a timeout
-   default never does.
+   default never does (one exception: an ordered lens loop, below).
 
-### Short path: a named loop
+### A lens loop as the night's work
 
-"Run lenslp through the night on the whole app, up to 10 cycles" names the
-work, the method and the limit, so it is the explicit yes. Do step 1, write
-the brief from the ledger, settled decisions and the defaults below, run the
-preflight, start. Skip steps 2-4 and step 6's ask.
+"Run lenslp through the night on the whole app, up to 10 cycles" is a normal
+night with one more tool: grill, brief, preflight, morning check as above.
+The differences:
 
-- Evening, or the user says they are leaving → no form at all.
-- Daytime and the user is here → one form before the preflight: start
-  tonight (recommended, their words) or now; areas off limits (default
-  none). Tonight → preflight and brief now, then a wake-up for the start.
-- Defaults, each an `assumed:` line in the brief: nothing off limits; merges
-  per `ship-to-trunk` § Merge authority; stop dispatching 07:00, morning
-  check 08:00 local. The night's never-list (§ 2) holds as always.
-- A preflight item that fails and cannot be fixed → P entry; run everything
-  that does not need it.
-- No plan.md, no stage A or B lenses, no stretch list: `lenslp` § 5 is the
-  plan and names the builder.
+- **Look before asking.** Play the app once and write the map
+  (`lenslp`/references/cycles.md, point 1). The grill then goes screen by
+  screen: what bothers the user, what good is, the open choices you saw.
+- **Asked every night**: the cap on cycles (their number preselected), the
+  end time and limits, how far the night may change the app (grill-tree § 7).
+- **`cycles.md` is the plan** and names the builder: no plan.md, no stage A
+  or B lenses, no stretch list, no owners.
+- **The user falls asleep.** 30 minutes without an answer (§ 2 Clock) → the
+  order itself is the yes for a safe night: preflight, then start, fixing
+  clear faults only (something broken, cut off, unreadable, or against a
+  written rule). Answers given so far hold; every other open point goes to
+  the morning list. A form that came back by timeout with its defaults is no
+  answer. A late answer → `## Amendments`.
 
 ## 2. Night run (AFK, no blocking ask)
 

@@ -103,12 +103,11 @@ round's must-fixes as neutral tasks.
 
 ## 5. Overnight or a whole app: up to N cycles
 
-"Run lenslp through the night on the whole app, up to 10 cycles" is a full
-order. Read [cycles.md](references/cycles.md) and follow it: a map of the
-app, one round per group of areas, fixes landing between cycles, the whole
-journey last. Through the night, or the user is leaving → `overnight`
-§ Short path wraps it. Otherwise → this section alone, handed over by § 4.
-No cap named → 5.
+Read [cycles.md](references/cycles.md) and follow it: a map of the app, one
+round per group of areas, fixes landing between cycles, the whole journey
+last. Through the night, or the user is leaving → `overnight` first: its
+grill and brief come before the first cycle. The user is here → start,
+handed over by § 4. No cap named → 5.
 
 Lens idea from google/elephant-goldfish-model (Apache-2.0) via
 `goldfish-review`; the loop is ours, distilled from real prototype runs.

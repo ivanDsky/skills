@@ -65,6 +65,10 @@ Every grill form follows `start`/references/ask-forms.md.
 - Pre-approved tonight (the user's explicit yes, listed): spec freeze,
   plan freeze, implement, dark merges, a dependency bump, a dev-server
   deploy. Each line names its limit.
+- Lens loop: how far may the night change the app? Faults only · new looks as
+  pages to choose from · new looks in the app behind a release flag that
+  stays off. Recommend by context: the flag when existing components carry
+  the look, pages when several directions are open. Asked every night.
 - Never at night, not delegable: release, flag flip, production deploy,
   anything public, data deletion, force-push to main, money.
 - Questions at night: none reach the user; every Q and P entry waits for

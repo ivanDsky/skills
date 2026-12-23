@@ -35,9 +35,10 @@ group of areas.
    earlier when no group is open or the time left is less than two of the
    longest cycle so far. Only for N ≥ 3 and more than one group.
 7. **What is fixed**: what copy, spacing, colour, a missing state, a logic
-   repair or an existing component solves. A fix that moves or adds UI, a new
-   feature, a new look or anything against a settled decision → prototype
-   page or ticket for the user, not code.
+   repair or an existing component solves. A fix that moves or adds UI, or a
+   new look → as the night brief says: a page to choose from, or in the app
+   behind a release flag that stays off. No brief → a page. A new feature, or
+   anything against a settled decision → a ticket for the user, never code.
 8. **Surface**: browser tabs or emulators this run started itself, one per
    lens; only one → lenses take turns. Test data only, never the user's
    device or data. It dies → one cold restart per cycle; dies again → that
