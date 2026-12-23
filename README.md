@@ -59,6 +59,8 @@ feedback session ──file──> backlog ──claim pack──> backlog worke
 `user-check` (the check session: one build from main, one form with the owner's decisions log; feedback relayed verbatim) ·
 `review-change` (mechanical gates + one blind dual-verdict range review per feature) ·
 `deliver` (build identity, deploy targets, PR bodies as a 2-minute read, per-slice `gh stack`, the release PR) · `map-codebase` · `fan-out-research` ·
+`deepr` (deep research: one open question → measure first, 2-5 angles with fresh researchers plus blind root-cause diagnosis, one ranked recommendation; runs alone) ·
+`lenslp` (lens loop: blind lenses with real tasks, fixed by one builder, before you see it; 1 round by default, up to N overnight or on a whole app; runs alone) ·
 `graduate-prototype` · `assess-teardown` · `init-profile` · `integrate-skill` ·
 `diagnose-bug` (bug reports: evidence ladder, user-time-last) ·
 `file-tickets` (feedback session: deduplicated backlog tickets, batched hands-on checks; never implements) ·
@@ -79,10 +81,10 @@ feedback session ──file──> backlog ──claim pack──> backlog worke
 `micro-architecture` (feature-level file split: small files, open/closed one-file extension with auto-discovered registries, single responsibility per file; parallelism allowed, not required; reusable Compose and Svelte 5 component API — library/app tier, slots/snippets vs params, Modifier vs component, state owner ladder, `XxxDefaults`, with a compiled Compose sample) ·
 `senior-dev` (judgment defaults: verify before trusting, smallest correct change, reproduce before fixing, own mistakes) ·
 `adopt-tool` (one-pass capability adoption checklist: verify → route → wire → mandate → navigate → eval → demo → ship from repo) ·
-`goldfish-review` (fresh-context lenses on a concept, design or prototype before code: reuse, persona flows, data, failure, best version, verifiability; architecture, patterns, file structure; spec fit, persona walk, UX and taste — concept and design lenses run inside `plan-feature` before the one approval, picked by risk; prototype lenses only when you say a prototype still feels off) ·
+`goldfish-review` (fresh-context lenses on a concept, design or prototype before code: reuse, persona flows, data, failure, best version, verifiability; architecture, patterns, file structure; spec fit, persona walk, UX and taste — concept and design lenses run inside `plan-feature` before the one approval, picked by risk; prototype lenses run through `lenslp` before you see a checked round) ·
 `structure-checks` (two engines, one rule set: Konsist + detekt on Kotlin, ESLint + dependency-cruiser on SvelteKit/TypeScript — one class per file, hard size and complexity caps, layer dependencies, no agent-written comments, no mocking APIs, shrink-only ratchet, opt-in component-API check — the mechanical backstop for file structure, readability and fakes over mocks) ·
 `ship-to-trunk` (trunk-based delivery: every checklist slice a small PR the owner lands through the lane within hours behind a release flag; the one home of merge authority; live changes backward compatible and user-approved, one release PR per epic turns the flags on, removes them and bumps the version on one explicit user Yes to "Release <X.Y.Z>?"; a leftover ticket removes any the release left) ·
-`prototype` (quick throwaway prototype: one task → one self-contained HTML page, 2-3 switchable variants judged with senior-ux on your phone, one subagent per task + an index page; small picks ported straight into the app, big ones through graduate-prototype; in the chain, the prototype loop whenever a feature or bug fix needs a redesign: your rounds until you say go, fresh-eyes lens rounds when something still feels off, then a frozen contract)
+`prototype` (quick throwaway prototype: one task → one self-contained HTML page, 2-3 switchable variants judged with senior-ux on your phone, one subagent per task + an index page; small picks ported straight into the app, big ones through graduate-prototype; in the chain, the prototype loop whenever a feature or bug fix needs a redesign: your rounds until you say go, a `lenslp` round before each checked round, then a frozen contract)
 
 **Adapted (owned text, credited sources):**
 `ponytail` (smallest-change governor) · `plan-feature` question mechanics from

@@ -14,6 +14,7 @@ Night: <go time> → <stop time>; <n> merged, <n> parked, <n> Q defaults.
 ## Scorecard
 T1 met | partial (<what is missing>) | not met (<why>)
 T2 ...
+(a lens loop: its final list, `lenslp`/references/cycles.md, stands here)
 
 ## Try these
 T1 <entry point> → <action> → expect <result>   (from the brief)
@@ -42,7 +43,7 @@ P1 <what> — why it parked — what happens on yes
 ```
 
 Rules:
-- Every Q entry in each owner's `decisions.md` appears; a Q the user answered during the
+- Every Q entry in each owner's and worker's `decisions.md` appears; a Q the user answered during the
   night shows the answer and the rework done.
 - The scorecard is honest: a criterion not exercised is "not met", never
   "met (untested)".

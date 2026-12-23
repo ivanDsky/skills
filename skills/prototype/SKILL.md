@@ -17,7 +17,7 @@ requires: [python3 (serves the page on the LAN), Chromium-family browser (render
 ---
 
 > **TL;DR** One task → one throwaway HTML file in `.scratch/`, built in minutes: design questions get 2-3 structurally different variants on a switcher (senior-ux decides the method, the user picks on their phone); logic questions get buttons that drive the state with the state always visible. A first round ships fast (syntax + render smoke); round 2 onward and integrated component prototypes get blind lens rounds first. Small picks are ported straight into the app; big ones go through `graduate-prototype`. In the chain it runs the prototype loop (§ 5).
-> **Related**: skill://senior-ux (method for every design prototype), skill://emil-design-eng, skill://apple-design, skill://animation-vocabulary (taste and motion names), skill://graduate-prototype (exit for big ports), skill://start (quick vs big triage, redesign check), skill://goldfish-review (stage P lens rounds inside the loop), skill://preview-compose (the Compose port's previews), skill://wire-dev-settings (motion playground the contract needs when HTML cannot prove it)
+> **Related**: skill://senior-ux (method for every design prototype), skill://emil-design-eng, skill://apple-design, skill://animation-vocabulary (taste and motion names), skill://graduate-prototype (exit for big ports), skill://start (quick vs big triage, redesign check), skill://goldfish-review (stage P lens catalog), skill://lenslp (runs the lens rounds and their fixes), skill://deepr (what good looks like, before a round after a second rejection), skill://preview-compose (the Compose port's previews), skill://wire-dev-settings (motion playground the contract needs when HTML cannot prove it)
 
 # Prototype
 
@@ -76,10 +76,11 @@ anti-patterns); subagents get them via the brief's checklist.
    **Speed**, the first round of a new question: `node --check -` per inline
    `<script>` plus one real-browser render smoke at each target width, no
    lens round. **Checked**, round 2 onward and any component or feature
-   prototype that will be integrated: speed checks, then 1–2 internal blind
-   lens rounds (`goldfish-review` stage P: taste + flow + in-app
-   integration) on screenshots, findings fixed BEFORE the page is served.
-   User findings beat lens findings.
+   prototype that will be integrated: speed checks, then `lenslp` (one blind
+   round by default, count per its § 1, with the `goldfish-review` stage P lenses, findings fixed) BEFORE
+   the page is served. User findings beat lens findings. The user rejected
+   the same thing twice and nobody knows why → `deepr` first, then a structurally different
+   version, then `lenslp`.
 2. Serve — the rule every skill that shows the user something visual points
    to. The user looks on a tablet or phone, never at this machine.
    - Everything they should see lives in the served directory

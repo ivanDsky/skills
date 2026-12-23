@@ -12,7 +12,7 @@ requires: []
 ---
 
 > **TL;DR** Triages an ask — quick task, prototype, feature, bug, unmapped codebase — prints the run plan, and fires the matching chain: this session orchestrates and asks, feature owners build AFK; use on /start.
-> **Related**: skill://init-profile (prerequisite setup), skill://plan-feature (feature planning: one question batch, one approval), skill://map-codebase (unmapped triage), skill://goldfish-review (blind lenses during planning), skill://implement (the feature owner's build loop), skill://review-change (one blind range review), skill://user-check (the check session), skill://deliver (build, deploy, PR), skill://ship-to-trunk (delivery = trunk: dark slices, merge authority, release PR), skill://structure-checks (Konsist/detekt or ESLint/dependency-cruiser structure evidence), skill://prototype (quick one-page prototypes and the prototype loop), skill://paseo (owner launch tools), skill://caveman (external: terse voice for chat, briefs, reports, ledgers)
+> **Related**: skill://init-profile (prerequisite setup), skill://plan-feature (feature planning: one question batch, one approval), skill://map-codebase (unmapped triage), skill://goldfish-review (blind lenses during planning), skill://implement (the feature owner's build loop), skill://review-change (one blind range review), skill://user-check (the check session), skill://deliver (build, deploy, PR), skill://ship-to-trunk (delivery = trunk: dark slices, merge authority, release PR), skill://structure-checks (Konsist/detekt or ESLint/dependency-cruiser structure evidence), skill://prototype (quick one-page prototypes and the prototype loop), skill://deepr (deep research on an open question), skill://lenslp (blind lens rounds with fixes before the user sees it), skill://paseo (owner launch tools), skill://caveman (external: terse voice for chat, briefs, reports, ledgers)
 
 # Start
 
@@ -160,6 +160,8 @@ three times), so user statements persist the same turn, before acting:
 
 ## Read first
 
+Triage 0a → skip this list, `init-profile` included.
+
 1. `PROFILE.md` (care-axes, effort level, deploy targets, testing style,
    debug flag). Missing file → run `init-profile` first (one batch →
    PROFILE.md + `.scratch/` seed + the "/start" entry line), then re-triage
@@ -188,6 +190,12 @@ session ("overnight", "while I sleep", "check it in the morning") →
 the question batch, its night brief replaces the plan approval, owners run
 in their normal AFK mode, and its morning check is a `user-check` session.
 
+0a. **Named loop or research** — "deepr" or "deep research" → `deepr`;
+   "lenslp", "lens loop" or "iterate with lenses" → `lenslp`. The name wins
+   over Discussion and every class below, whatever the size. Runs by itself in this session:
+   no PROFILE.md, plan or owner. `lenslp` includes its own fixes; a `deepr`
+   result comes back through this list only when the user wants it built.
+   `lenslp` through the night → `overnight`, with its grill.
 0. **Backlog session** — the ask is feedback, bugs or ideas to file for
    later, or a request to check what merged → `file-tickets`. The ask is
    to pick up backlog work ("pick up tickets in leaderboard", "take #42")
@@ -314,6 +322,8 @@ a fresh context. Agents and models per hat: references/effort-mapping.md,
 | plan | `micro-architecture` | designing a feature's file split: small files, OCP extension points; parallelism allowed, not required |
 | owner | `implement` | a frozen plan handed to an owner (lifecycle.md § Owner launch); check-round feedback relayed to the same owner |
 | research | `fan-out-research` | a plan or slice declares an Unknown (owner helper) |
+| research | `deepr` | triage 0a; an open "what does good look like" question before a plan or prototype; the user rejected the same thing twice and the cause is unknown |
+| plan/prototype | `lenslp` | triage 0a; every checked-mode prototype round, and a rejected prototype, screen or text, before it goes back to them (not an owner's check-feedback fixes); rounds per its § 1, 1 by default |
 | backlog | `file-tickets` | triage 0: feedback, bugs or ideas to file; the batched hands-on check of `needs-check` tickets; triage 1b filing |
 | backlog | `work-tickets` | triage 0: pick up backlog tickets by area, type, epic or ids (here, or as the AFK backlog worker); triage 1b: land the one filed ticket |
 | review | `review-change` | the owner's last slice merged: mechanical gates + one blind range review before `ready for check`; quick task after the user's OK |

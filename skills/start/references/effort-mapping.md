@@ -43,7 +43,8 @@ Who runs on what:
 | feature owner (one per feature, AFK) | Paseo agent per `lifecycle.md` § Owner launch; fallback `agent: task` | `anthropic/claude-opus-5-6`, thinking `high` |
 | backlog worker (`work-tickets` packs, AFK) | same as the owner | `anthropic/claude-opus-5-6`, thinking `high` |
 | blind range review (standard and thorough tier, once per range) | `agent: reviewer` | `anthropic/claude-opus-5-6:high`, spawn `effort: hi` |
-| goldfish lens (orchestrator, during `plan-feature`; stage P in the prototype loop) | `agent: reviewer` | no `model` (Sonnet high) |
+| goldfish lens (orchestrator, during `plan-feature`; stage P in the prototype loop); `lenslp` lens | `agent: reviewer`; a lens that plays a page or app → `agent: task`, `hi` (needs browser or device tools) | no `model` (Sonnet) |
+| `deepr` angle | `agent: task` | no `model`; `hi` for structure and diagnosis, omitted for reading and measuring |
 | `assess-teardown` architect | `agent: task` | `anthropic/claude-fable-5-2:high`, `hi`: fix-forward vs redesign is an open question by definition |
 | `open`-tier design question an owner hits | `agent: task`, findings back to the owner | `anthropic/claude-fable-5-2:high`, `hi` |
 | fan-out-research, code/repo questions; brief context gathering | `agent: scout` | no `model` (harness-pinned Haiku) |

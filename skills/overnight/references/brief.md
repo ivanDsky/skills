@@ -9,7 +9,7 @@ rationale beyond one clause. ≤ ~120 lines; overflow goes to linked files.
 ```markdown
 # Night brief: <slug>
 
-Go: <date time>, by the user's explicit yes. Morning check: <date time>.
+Go: <date time>, by the user's explicit yes | safe night, no answer (lens loop only). Morning check: <date time>.
 Executor: AFK owners launched by this session (lifecycle.md § Owner launch).
 
 ## Outcome
@@ -19,6 +19,7 @@ Executor: AFK owners launched by this session (lifecycle.md § Owner launch).
 In: <items, ticket ids>
 Out: <named neighbours>
 Stretch (in order): <items> | none
+Research and lens loops: deepr <question> | lenslp <page | area | whole app>, up to <N> cycles | none
 
 ## Acceptance
 T1 <entry point> → <action> → <expected>
@@ -34,6 +35,7 @@ C2 ...
 
 ## Envelope
 May decide: <list>
+Lens loop changes: faults only | new looks as pages | new looks behind a flag that stays off
 Pre-approved tonight: <gate> — <limit>   (one line each)
 Never tonight: release, flag flip, production deploy, anything public,
 data deletion, force-push to main, money<, project additions>
