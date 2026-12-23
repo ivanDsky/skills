@@ -31,8 +31,8 @@ Canonical copy: [hard-rules.md](hard-rules.md). Paste exactly this:
 
 ```
 Hard rules (a guard hook blocks or warns on the bash ones):
-- Never pkill, killall, or `gradlew --stop`; other lanes' builds share the machine.
-- Never pipe `yes` into a command (`yes | cmd`); use its non-interactive flag (`--yes`, `-y`), and stop only processes you started, by pid.
+- Never pkill, killall, or `gradlew --stop` (other lanes' builds share the machine): stop only processes you started, by pid. Never `yes | cmd`; use its flag (`--yes`, `-y`).
+- Open every picture, browser screenshots included, only through `~/.agents/skills/start/scripts/look.sh` (omp eval: `look.js` beside it); never read or show one directly: the user's chat gets a copy that opens black.
 - A hook runs `gradlew` and `ship_apk.py` behind `build-slot`; that prefix is expected: never cancel, kill or script around it.
 - Write only inside your worktree, plus the .scratch/<slug>/ paths your brief names.
 - Stage explicit paths; never `git add -A`, `git add .` or `--all`.
