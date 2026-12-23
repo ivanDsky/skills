@@ -42,6 +42,7 @@ Who runs on what:
 | orchestrator (the user's session: triage, `plan-feature`, `file-tickets`, check sessions, release ask) | Paseo "Omp Dev" profile | `anthropic/claude-opus-5-6` (`anthropic/claude-fable-5-2` when the user launches it for thorough design); the agent never switches it |
 | feature owner (one per feature, AFK) | Paseo agent per `lifecycle.md` § Owner launch; fallback `agent: task` | `anthropic/claude-opus-5-6`, thinking `high` |
 | backlog worker (`work-tickets` packs, AFK) | same as the owner | `anthropic/claude-opus-5-6`, thinking `high` |
+| ask agent (`ask-agent`, one per project) | `ask_queue.py start --provider omp/anthropic/claude-sonnet-5-6 --thinking medium` | `anthropic/claude-sonnet-5-6`, thinking `medium` |
 | blind range review (standard and thorough tier, once per range) | `agent: reviewer` | `anthropic/claude-opus-5-6:high`, spawn `effort: hi` |
 | goldfish lens (orchestrator, during `plan-feature`; stage P in the prototype loop); `lenslp` lens | `agent: reviewer`; a lens that plays a page or app → `agent: task`, `hi` (needs browser or device tools) | no `model` (Sonnet) |
 | `deepr` angle | `agent: task` | no `model`; `hi` for structure and diagnosis, omitted for reading and measuring |

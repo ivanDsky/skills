@@ -22,6 +22,11 @@ you ──> orchestrator (one session, the only chat)
 conditional: map-codebase (unmapped repo) · prototype mode · teardown gate · backlog worker (≤1)
 ```
 
+In Paseo, an **ask agent** (`ask-agent`) sits beside the orchestrator while
+owners run. Every question, approval and summary for you goes on its queue; it
+shows you short forms and sends your answers back, so the orchestrator never
+waits in a form.
+
 Owners never ask you: an open decision takes a default, is logged in the
 plan's `decisions.md` with what it would cost to undo, and comes back to you
 in the check session, where you confirm or overturn it. Inside a feature the
@@ -65,6 +70,7 @@ feedback session ──file──> backlog ──claim pack──> backlog worke
 `diagnose-bug` (bug reports: evidence ladder, user-time-last) ·
 `file-tickets` (feedback session: deduplicated backlog tickets, batched hands-on checks; never implements) ·
 `work-tickets` (backlog worker: atomic pack claims, tickets one at a time in one context, one dark PR each; GitHub Issues or local backend) ·
+`ask-agent` (one agent per project opens every form: the others queue questions and summaries and keep working, answers come back word for word; a hook blocks the ask tool for everyone else) ·
 `overnight` (unattended session: evening grill until every decision and contingency sits in a night brief, owners run in their normal AFK mode overnight, then one morning check) ·
 `design-architecture` (SOLID payload, wired into spec/implement/review) ·
 `preview-compose` (previews + animation preview verification) ·
@@ -191,6 +197,7 @@ lets the call run and adds a notice to the agent's context.
 | Hook | Blocks | Warns |
 |---|---|---|
 | `hooks/pre/worker-guard.ts` | `pkill`/`killall` of Gradle/Java/Kotlin/build-slot, `gradlew --stop`, `rm` or `find -delete` of `~/.gradle`, `~/Library`, `~/.android` or an ancestor, force-push to `main`/`master` (`--force*`, `-f`, `+main` refspecs) | `git add -A`/`--all`/`.`, any `yes` pipe (use the command's `--yes`/`-y` flag), a commit subject, PR title or new branch name that breaks the Names rule (`type(module): what changed`, `<type>/<feature>-<short>`) |
+| `hooks/pre/ask-guard.ts` | the ask tool, for every agent except the project's ask agent while one is registered (`ask-agent`) | — |
 | `hooks/pre/tailnet-leak-guard.ts` | a `git push` whose added lines carry a Tailscale address (100.64.0.0/10) or a `*.ts.net` name | the same on `git commit`; device data belongs in the gitignored `PROFILE.local.md` (deploy-tailscale § 2) |
 | `hooks/pre/apk-ship-guard.ts` | — | raw Taildrop copies and `adb install` of APKs without a canonical build-identity name (deliver); real command positions only, never prose or heredocs |
 | `hooks/pre/build-queue.ts` | — | rewrites agent `gradlew` and `ship_apk.py` calls, and `bash <abs path>.sh` scripts that run gradlew, through `~/.local/bin/build-slot` (a machine-wide build queue outside this repo; without it the hook does nothing) |

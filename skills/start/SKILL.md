@@ -50,6 +50,7 @@ in one line and never restates it.
 |---|---|
 | Voice | this file § Voice |
 | Asks, digests, consent ledger | this file § Waiting on the user |
+| Question queue, the one agent that opens forms | `ask-agent` |
 | Pictures: opening one (hard rule: only through `scripts/look.sh`), showing one in a reply | [Pictures in chat](references/chat-images.md) |
 | AFK defaults, decisions log, owner launch, board labels | [Lifecycle](references/lifecycle.md) |
 | Model routing, effort, review tiers | [Effort mapping](references/effort-mapping.md) |
@@ -87,6 +88,15 @@ This rule binds the orchestrator — the top-level agent in the user's
 session. Owners, workers and helpers never talk to the user: they never call
 the ask tool; owners and workers log open decisions (lifecycle.md § AFK
 rules), helpers report BLOCKED or NEEDS_CONTEXT to whoever spawned them.
+
+**Ask agent running** (`skill://ask-agent`; the orchestrator starts it before
+its first owner or worker launch in Paseo) → no agent but that one opens a
+form, and a hook blocks the attempt. Wherever a chain skill says "ask tool",
+"one form" or "ask the user", put it on the queue instead (`ask_queue.py
+add`), keep working on what does not depend on it, and act on the answer
+when it arrives as a message. Digests, summaries and documents the user
+needs go the same way, as notes. The rules below still decide what is asked
+and what never counts as a yes.
 
 The user gets a notification only when the orchestrator calls the harness's
 ask tool (`ask`, `AskUserQuestion` or equivalent); a chat message that ends
@@ -348,6 +358,7 @@ a fresh context. Agents and models per hat: references/effort-mapping.md,
 | support | `diagnose-bug` | bug report (triage 1b) or a `bug` ticket in `work-tickets`: evidence ladder, user-time-last, fix-of-fix tripwire |
 | support | `skill-doctor` | the user asks for a session or workflow audit, or to re-measure after skill changes; the weekly schedule; never fired by the chain itself |
 | support | `overnight` | the user hands a big chunk off for one unattended session: evening grill → night brief → owners AFK → one morning check |
+| support | `ask-agent` | before the first owner or worker launch in Paseo, on "don't block the orchestrator on me", when ask-guard blocks the ask tool, or on an `[ask-queue]` message: one agent per project opens every form, answers come back as messages |
 
 `map-codebase`, `fan-out-research`, `graduate-prototype`, `assess-teardown`
 are the chain contract and land separately — when one fires and the skill is

@@ -1,0 +1,30 @@
+{
+  "skill": "ask-agent",
+  "positive": [
+    "Start the ask agent for this project",
+    "I don't want the orchestrator blocked on me: send every question to the agent that asks me",
+    "ask-guard blocked my ask call, how do I ask the user now?",
+    "[ask-queue] added q4, q5. Run `next` when you are free.",
+    "That question is outdated, take it off the queue before I see it",
+    "Put a short summary of tonight's work where I'll read it, with no question attached",
+    "Stop the ask agent, let the chats ask me directly again"
+  ],
+  "negative": [
+    {
+      "prompt": "Grill me on this plan until nothing is open",
+      "owner": "grilling"
+    },
+    {
+      "prompt": "The owner says ready for check: build it and make the check form",
+      "owner": "user-check"
+    },
+    {
+      "prompt": "I'm going to bed, ask me everything now and don't ping me until morning",
+      "owner": "overnight"
+    },
+    {
+      "prompt": "File these five bugs for later, don't fix anything",
+      "owner": "file-tickets"
+    }
+  ]
+}
