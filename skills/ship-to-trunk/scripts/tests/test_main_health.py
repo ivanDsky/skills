@@ -4,11 +4,13 @@ Regression: #26 — `unknown` reported because most recent runs were cancelled.
 Run: python3 -m pytest skills/ship-to-trunk/scripts/tests
 """
 import argparse
+import fcntl
 import json
 import os
 import select
 import subprocess
 import sys
+import threading
 import time
 
 import pytest
@@ -431,6 +433,17 @@ cd '{trunk.other}' && git pull -q --ff-only origin main && echo 1 > rc && echo m
     assert out.splitlines()[1].startswith(f"main red at {second[:9]} (local check)")
 
 
+def test_local_watch_outlasts_another_fetch_that_holds_the_ref(trunk):
+    tip = trunk.push(rc=0)
+    lock = trunk.co / ".git" / "refs" / "remotes" / "origin" / "main.lock"
+    lock.touch()
+    opener = threading.Timer(1.5, lock.unlink)
+    opener.start()
+    assert mh(trunk.co, "watch", "--who", "t")[0] == 0
+    opener.join()
+    assert mh(trunk.co, "status")[1].startswith(f"green at {tip[:9]}")
+
+
 def test_local_watch_does_not_recheck_a_recorded_tip(trunk):
     mh(trunk.co, "watch", "--who", "t")
     rc, out, _ = mh(trunk.co, "watch", "--who", "t")
@@ -579,6 +592,82 @@ while [ ! -e '{release}' ]; do sleep 0.05; done
     assert [(r["sha"], r["conclusion"], r["who"]) for r in trunk.records()] == [(tip, "success", "a")]
     assert (first.returncode, second.returncode) == (0, 0)
     assert out_b.strip().splitlines()[-1] == "main green; nothing pending"
+
+
+def once(trunk):
+    """PROFILE `- main-check-once: batch` in the checkout the watch runs in."""
+    (trunk.co / "PROFILE.md").write_text(LOCAL_PROFILE + "- main-check-once: batch\n")
+
+
+def lane_suite(trunk, sha, **kw):
+    """A `suite` event of the lane on the tree of `sha`."""
+    e = {"ts": "2026-12-25T20:57:52Z", "event": "suite", "top": sha[:7], "scope": "full", "result": "green",
+         "tree": git("rev-parse", f"{sha}^{{tree}}", cwd=trunk.origin), **kw}
+    path = trunk.co / ".git" / "agent-builds" / "lane-events.jsonl"
+    path.parent.mkdir(exist_ok=True)
+    with path.open("a") as f:
+        f.write(json.dumps(e) + "\n")
+
+
+def test_several_merges_of_a_batch_are_one_check_of_the_last(trunk):
+    once(trunk)
+    builds = trunk.co / ".git" / "agent-builds"
+    builds.mkdir()
+    with (builds / "merging.lock").open("w") as lock:  # the lane merges
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        trunk.push()
+        watch = subprocess.Popen([sys.executable, str(SCRIPT), "watch", "--who", "t"], cwd=trunk.co,
+                                 stdout=subprocess.PIPE, text=True)
+        deadline = time.time() + 20
+        while not (builds / "main-health-watch.pid").exists() and time.time() < deadline:
+            time.sleep(0.05)
+        last = trunk.push()
+        with pytest.raises(subprocess.TimeoutExpired):
+            watch.wait(timeout=1)
+        assert trunk.records() == []
+    watch.communicate(timeout=30)
+    assert [(r["sha"], r["conclusion"]) for r in trunk.records()] == [(last, "success")]
+
+
+def test_a_tree_the_lane_tested_in_full_is_green_without_a_run(trunk, gh):
+    once(trunk)
+    tested = trunk.push(rc=1)  # a run would be red
+    lane_suite(trunk, tested)
+    assert mh(trunk.co, "status")[1] == f"unknown\npending: {tested[:7]} not checked yet"
+    rc, out, _ = mh(trunk.co, "watch", "--who", "t")
+    assert (rc, out.splitlines()) == (0, [f"main green at {tested[:9]} (by tree)", "main green; nothing pending"])
+    assert not (trunk.co / ".git" / "agent-builds" / "main-check").exists()
+    assert mh(trunk.co, "status")[:2] == (0, f"green at {tested[:9]} (by tree)")
+    red = trunk.push(rc=1, out=FAIL_LOG)
+    assert mh(trunk.co, "watch", "--who", "t")[0] == 3
+    assert f"range {tested[:9]}..{red[:9]}" in mh(trunk.co, "status")[1]
+    assert mh(trunk.co, "claim", "--who", "a", "--culprit", red[:7])[0] == 0
+    fix = trunk.push(rc=1, out="fixed\n")
+    lane_suite(trunk, fix)
+    assert mh(trunk.co, "watch", "--who", "t")[0] == 0
+    assert mh(trunk.co, "status")[:2] == (0, f"green at {fix[:9]} (by tree)")
+    assert gh.calls() == []
+
+
+@pytest.mark.parametrize("events", [
+    [{"scope": "affected"}], [{"result": "red"}], [{"result": "discarded"}], [{"event": "compile"}],
+    [{"tree": "0" * 40}], [{}, {"result": "red"}], []])
+def test_a_tree_the_lane_did_not_find_green_in_full_is_checked_by_a_run(trunk, events):
+    once(trunk)
+    for e in events:
+        lane_suite(trunk, trunk.tip(), **e)
+    assert mh(trunk.co, "watch", "--who", "t")[0] == 0
+    (rec,) = trunk.records()
+    assert "by" not in rec and rec["log"]
+
+
+def test_without_the_profile_line_a_tested_tree_is_checked_and_a_merging_lane_not_waited_for(trunk):
+    lane_suite(trunk, trunk.tip())
+    with (trunk.co / ".git" / "agent-builds" / "merging.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        assert mh(trunk.co, "watch", "--who", "t")[0] == 0
+    (rec,) = trunk.records()
+    assert "by" not in rec and rec["log"]
 
 
 def test_recheck_appends_a_record_and_a_green_rerun_clears_a_false_red(trunk, monkeypatch, gh):

@@ -564,6 +564,7 @@ LOCK_WAIT_S = 30
 EVENTS = "lane-events.jsonl"
 WATCH_PID = "main-health-watch.pid"  # in agent-builds/, written by `main_health.py watch` while it runs
 WATCH_LOG = "main-health-watch.log"  # in the lane dir
+MERGING = "merging.lock"  # in agent-builds/, flock held while a batch merges (main_health.py waits for it)
 CHECK_GROUPS = "check-groups"  # process groups of the running checks, one per line
 WAIT_POLL_S = 0.5
 KILL_GRACE_S = 30
@@ -1171,7 +1172,9 @@ class Batch:
             "pipe": self.pipe, "batch": [label(e) for e in prefix], "batch_size": len(prefix),
             "round": c["round"], "phase": c["phase"],
             "modules": batch_modules(c["wt"], c["base"], top["head_t"]),
-            "base": c["base"][:7], "top": top["head_t"][:7], "scope": c["scope"], "why": c["why"],
+            "base": c["base"][:7], "top": top["head_t"][:7],
+            "tree": tree(c["wt"], top["head_t"]),  # what main_health's `by tree` looks for
+            "scope": c["scope"], "why": c["why"],
             "result": "discarded" if discard else "red" if rc else "green", "wall_s": round(wall, 1),
             # whole seconds: a coarse mtime clock must not hide a file this run wrote
             "module_test_s": module_test_seconds(c["wt"], int(c["t0"])),
@@ -1247,9 +1250,15 @@ class Batch:
         self.pending = []
 
     def merge(self):
-        """Step 7 over the green tickets, in order."""
+        """Step 7 over the green tickets, in order; MERGING is held so that a `watch`
+        with PROFILE `- main-check-once: batch` checks the batch's last merge only."""
         if not self.live or not self.green:
             return
+        with (self.land.lane.parent / MERGING).open("w") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            self.merge_green()
+
+    def merge_green(self):
         L, green = self.land, self.green
         top7 = green[-1]["head_t"][:7]
         after_compile = self.tag == "compile"

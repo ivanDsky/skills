@@ -48,6 +48,15 @@ reads only local records, adds the log path to a red and `pending: <sha7>
 not checked yet` while the origin/main tip has no record (the verdict stays
 the newest record's).
 
+PROFILE `- main-check-once: batch` (local mode; for a project whose lane suite
+is the same command as main-check-cmd): `watch` waits while the lane merges a
+batch (flock on agent-builds/merging.lock), so several merges are one check of
+the last. A tip whose tree is the one the lane's newest full suite run on that
+tree found green (`suite` events in agent-builds/lane-events.jsonl) is
+recorded green without a run (`"by": "tree"`, shown as `by tree`). After an
+affected run, a red one or an unknown tree the command runs. Without the line
+every tip is checked by a run.
+
   recheck <sha>  local mode only: reruns main-check-cmd on <sha>, which must be
           the newest local check's sha (a false red: two checks collided, a
           flake), and appends a new record (`"recheck": true`, its own log
@@ -74,6 +83,7 @@ LOCK_WAIT_S = 30
 LOCK_STALE_S = 120
 CLAIM_TTL_S = 30 * 60
 WATCH_INTERVAL_S = 30
+FETCH_TRIES = 20
 RUN_FIELDS = "databaseId,attempt,headSha,status,conclusion,createdAt"
 GREEN, RED = "success", "failure"
 FAILED_CAP = 50
@@ -362,7 +372,9 @@ def list_runs(root, wf, limit=30, status=None):
 
 
 def where(rec):
-    return "local check" if rec.get("source") == "local" else f"run {rec['run']}"
+    if rec.get("source") == "local":
+        return "by tree" if rec.get("by") == "tree" else "local check"
+    return f"run {rec['run']}"
 
 
 def last_green_sha(root, wf, state):
@@ -432,7 +444,13 @@ def git(*args, cwd):
 
 
 def origin_tip(root):
-    """origin/main after a fetch."""
+    """origin/main after a fetch. Another session's fetch may move or lock the
+    ref in the same moment; giving up then would leave the tip unchecked."""
+    for _ in range(FETCH_TRIES - 1):
+        r = subprocess.run(["git", "fetch", "-q", "origin", "main"], cwd=root, capture_output=True, text=True)
+        if "cannot lock ref" not in r.stderr:
+            break
+        time.sleep(1)
     git("fetch", "-q", "origin", "main", cwd=root)
     return git("rev-parse", "origin/main", cwd=root)
 
@@ -504,6 +522,36 @@ def run_local_check(root, led, cmd, sha, who, log_name=None):
     return rec
 
 
+def wait_for_batch(led):
+    """Block while the lane merges a batch; the flock goes with the lane's process."""
+    with open(led.path.parent / "merging.lock", "a") as f:
+        fcntl.flock(f, fcntl.LOCK_SH)
+
+
+def tree_record(root, led, sha, who):
+    """A green record for `sha` when the lane's newest full suite run on its tree was green, else None."""
+    events = led.path.parent / "lane-events.jsonl"
+    if not events.exists():
+        return None
+    tree = git("rev-parse", f"{sha}^{{tree}}", cwd=root)
+    newest = None
+    with events.open(errors="replace") as f:
+        for line in f:
+            if tree not in line:
+                continue
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("event") == "suite" and e.get("tree") == tree and e.get("scope") == "full" \
+                    and e.get("result") in ("green", "red"):
+                newest = e
+    if not newest or newest["result"] != "green":
+        return None
+    return {"type": "run", "source": "local", "by": "tree", "sha": sha, "conclusion": GREEN,
+            "tested": newest["top"], "tested_at": newest["ts"], "created": stamp(), "who": who, "at": stamp()}
+
+
 def pending_line(root, led):
     """`pending: <sha7> not checked yet` while the fetched origin/main tip has no local record."""
     try:
@@ -554,13 +602,17 @@ def watch_loop(a, root, wf, led):
 def watch_local(a, root, led):
     """Check every origin/main tip that has no local record, the newest tip last."""
     cmd = local_check_cmd(root)
+    once = profile_value(root, "main-check-once") == "batch"
     prev = State(led.read(), local=True).verdict
     changed = False
     while True:
+        if once:
+            wait_for_batch(led)
         tip = origin_tip(root)
         if any(r["sha"] == tip for r in local_runs(led.read())):
             break
-        led.append(run_local_check(root, led, cmd, tip, a.who), unique_run=True)
+        rec = tree_record(root, led, tip, a.who) if once else None
+        led.append(rec or run_local_check(root, led, cmd, tip, a.who), unique_run=True)
         state = State(led.read(), local=True)
         if state.verdict != prev:
             say(verdict_lines(root, None, state))

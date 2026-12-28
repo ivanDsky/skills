@@ -518,6 +518,25 @@ def test_land_restarts_watcher_on_stale_pid(lane, watching):
     wait_for(lambda: watching.read_text() == m[1])
 
 
+@pytest.mark.parametrize("scope, checks", [("full", []), ("affected", ["run"])])
+def test_a_batch_of_three_merges_is_one_record_of_the_last(tmp_path, gh, profile_text, scope, checks):
+    """PROFILE `- main-check-once: batch`: by tree after a full suite, one run after an affected check."""
+    ran = tmp_path / "main-checks"
+    local = (f"- main-check: local\n- main-check-cmd: `echo run >> '{ran}'`\n- main-check-once: batch\n"
+             + ("- affected-check: ./suite.sh\n" if scope == "affected" else ""))
+    lane = Lane(tmp_path, profile_text + local)
+    gh.set(runs=[], create_url=PR_URL, create_branch="ticket/1", land=True)
+    for nn, wt in (("01", lane.wt), ("02", lane.add_ticket("2", "two.txt")), ("03", lane.add_ticket("3", "three.txt"))):
+        lane.enqueue(nn, wt=wt)
+    r = lane.land()
+    assert [x["result"] for x in lane.results(r)] == ["merged"] * 3, r.stdout + r.stderr
+    wait_for(lambda: not ml.watch_pid(lane.dir.parent) and (lane.dir.parent / "main-health.jsonl").exists())
+    records = [json.loads(l) for l in (lane.dir.parent / "main-health.jsonl").read_text().splitlines()]
+    assert [(x["sha"], x["conclusion"], x.get("by")) for x in records] == [
+        (git("rev-parse", "main", cwd=lane.origin), "success", None if checks else "tree")]
+    assert (ran.read_text().split() if ran.exists() else []) == checks
+
+
 def test_land_no_merge_no_watcher(lane, gh, watching, real_runs):
     lane.enqueue("01", "--no-merge")  # waiting_user: nothing merged
     r = lane.land()
@@ -1076,6 +1095,7 @@ def test_green_batch_logs_the_suite_with_module_test_time_and_the_merge(glane, g
     assert TS.match(suite.pop("ts")) and isinstance(suite.pop("wall_s"), float)
     assert suite == {"who": "test-run", "event": "suite", "pipe": "A", "batch": ["test-run/01"], "batch_size": 1,
                      "round": 1, "phase": "stack", "modules": ["feature"], "base": base7, "top": sha,
+                     "tree": git("rev-parse", f"{sha}^{{tree}}", cwd=glane.co),
                      "scope": "full", "why": "no affected-check",
                      "result": "green", "module_test_s": {"feature": 3.75}, "e2e": None}
     assert [(e["who"], e["nn"], e["result"], e["reason"], e["pr"]) for e in events(glane, "ticket")] == [
