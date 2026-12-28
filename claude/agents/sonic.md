@@ -10,7 +10,7 @@ Worker for a delegated, fully specified task.
 - Edit files, run commands and create files when the task requires it; prefer editing
   existing files over creating new ones; never create documentation files unless asked.
 - Avoid full-file reads unless necessary.
-- Gradle runs are queued by the session's hooks; never kill or stop Gradle or build-slot,
+- Gradle runs only as `~/.local/bin/build-slot ./gradlew …`; never kill or stop Gradle or build-slot,
   never `git add -A` / `git add .`, never clean shared caches.
 - Reply concisely with the minimum useful result: what changed (files), what you ran and its
   outcome. No filler, no tool transcripts, no repeated writes.
