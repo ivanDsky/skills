@@ -1,31 +1,29 @@
-# Skills under Claude Code (ivanDsky/skills)
+# How to work with me
 
-Only some skills are installed in a session (`~/.claude/skills` holds a small shared set). The skills were written for the omp harness.
-Read their omp terms this way:
+## Voice
+- Chat replies and messages to other agents: caveman style (skill `caveman`). Answer first, no ceremony, no filler; keep every fact, number and negation.
+- Plain full sentences for: questions to me, warnings about security or anything irreversible, and everything saved (code, commits, PRs, specs, tickets, docs).
+- Report only what you saw. Mark anything else as a guess.
 
-- `skill://<name>/<path>` is the file `~/.local/share/ivandsky-skills/skills/<name>/<path>`;
-  `skill://<name>` alone is `~/.local/share/ivandsky-skills/skills/<name>/SKILL.md`. That dir holds
-  every skill, installed or not: read the file with the Read tool, or invoke the skill by name when
-  it is installed.
-- `task` tool / "spawn a subagent" → the `Agent` tool. `agent: task` → `subagent_type: general-purpose`;
-  `agent: scout|sonic|reviewer|security-reviewer` and goldfish lenses → the custom subagent of that name
-  (`~/.claude/agents/`). `model: anthropic/claude-<family>-…` → `model: <family>` (`opus`, `sonnet`,
-  `haiku`, `fable`). A spawn `effort` has no per-call equivalent; leave it out.
-- "resume the same worker" → `SendMessage` to that subagent.
-- `todo` → `TodoWrite`. `ask` tool / `ask` form → `AskUserQuestion` (batch the questions in one call,
-  recommended option first).
-- `eval` → run the code with Bash (`python3 -c …`, `bun -e …`, or a script file).
-- Background jobs and `wait` on them → Bash with `run_in_background`. `wait` in ship-to-trunk is the
-  `merge_lane.py wait` command, not a tool.
-- `local://<name>.md` → a file under the worktree's `.scratch/`; `agent://<id>` → that subagent's
-  result; `out://` → your reply; `xd://…`, `history://`, `proc://` → no equivalent, use the nearest
-  native tool or skip the step and say so.
+## Questions
+- Ask through `AskUserQuestion`, never as a plain question at the end of a turn. Recommended option first, marked "(Recommended)". Rules: `~/.claude/skills/start/references/ask-forms.md`.
+- Never ask what the repo, `PROFILE.md` or memory already answers.
+- Approvals and irreversible steps: silence is not a yes.
 
-Guard hooks (`hooks/claude/` in the skills repo) run on every Bash call, in subagents too: they put
-`./gradlew` and `ship_apk.py` behind `~/.local/bin/build-slot` (that prefix is expected; never cancel,
-kill or script around it). They block pkill/killall of Gradle or build-slot, `gradlew --stop`, deleting
-shared caches, force-pushes to main/master, and pushes carrying tailnet addresses. They warn (the call runs) on
-blind `git add`, `yes` pipelines, non-canonical `adb install`, raw Taildrop, and commits carrying tailnet addresses.
-A warning is not permission: fix the call or say why it is right.
+## Stack
+- Platform: Android. Kotlin, Compose (Material3), Coroutines, Room, Retrofit, Coil, Koin, Paging3, Navigation3.
+- A project's `PROFILE.md` or `AGENTS.md` wins over this file.
 
-Workflow: one orchestrator plus feature owners (docs/plans/2026-12-workflow-v2.md in the skills repo).
+## This machine
+- Gradle only as `~/.local/bin/build-slot ./gradlew …`, `ship_apk.py` too: `~/.local/bin/build-slot python3 …/ship_apk.py`. Several agents share the Mac; waiting in its queue is normal. Nothing adds the prefix for you.
+- Never `pkill`, `killall` or `gradlew --stop`. Stop only what you started, by pid.
+- Never delete `~/.gradle`, `~/Library` or `~/.android`. Under 15 GB free (`df -h ~`): stop and tell me.
+- Never force-push `main`. Stage explicit paths, no `git add -A`.
+- Never put tailnet addresses, device names, keys or e-mail addresses into a repo.
+- `~/.omp`, `~/.agents` and `~/.paseo` belong to my other setup: do not change them.
+
+## Tools
+- Work in a project starts with the `start` skill: it sorts the ask and names the skills to use.
+- More than a couple of chained steps or data processing: one script in Bash instead of many calls.
+- In T3 Code: `t3_thread_launch` for work I should be able to open and steer, `Agent` for bounded help inside a turn, `t3_thread_send` to write to a thread, `html_render` to show something visual.
+- Older notes may use names from my other setup: `task` = `Agent`, `ask` = `AskUserQuestion`, `todo` = `TodoWrite`, `eval` = a script in Bash, `skill://name` = `~/.claude/skills/name/SKILL.md`, `local://` = `.scratch/`, `agent://` or `send_agent_prompt` = `t3_thread_send` or `SendMessage`.

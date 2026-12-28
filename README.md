@@ -148,15 +148,17 @@ skills/<name>/          # one directory per skill
     └── tests/          # pytest suites + fixtures from real inputs; lint runs them
 evals/<name>.json       # routing trigger cases (>=3 positive, >=2 near-miss)
 hooks/pre/*.ts          # versioned omp guard hooks (install: § Hooks)
-hooks/claude/*.ts       # Claude Code PreToolUse entries running the same hooks (§ Claude Code)
+hooks/claude/*.ts       # the same hooks as Claude Code PreToolUse entries; not installed (§ Claude Code)
 hooks/test/             # bun tests for the hooks
 claude/agents/*.md      # Claude Code subagents: reviewer, goldfish, scout, security-reviewer, sonic
-claude/CLAUDE.md        # omp → Claude Code term map, installed into ~/.claude/CLAUDE.md
+claude/CLAUDE.md        # the user's rules for Claude Code, installed as ~/.claude/CLAUDE.md
+claude/skills/          # Claude versions of files that omp and Claude Code need worded differently
+claude/versions.json    # the source each Claude version was written against
 docs/skill-template/    # copy to skills/<name>/ to start a new skill
 scripts/lint_skills.py  # ported from awesome-llm-apps (Apache-2.0); no argument = every skill
 scripts/test_skills.py  # runs every skills/*/scripts/tests with pytest (lint calls it)
-scripts/claude_install.py # installs the Claude Code pieces (tests: scripts/tests/)
-scripts/update.sh        # one command after git pull: omp skills, then Claude Code
+scripts/update.sh        # after git pull: omp and Paseo (~/.agents/skills, ~/.omp hooks)
+scripts/update_claude.py # after git pull: Claude Code (~/.claude); tests in scripts/tests/
 ```
 
 ## Writing a skill
@@ -176,6 +178,7 @@ scripts/update.sh        # one command after git pull: omp skills, then Claude C
 4. Every skill gets `evals/<name>.json` trigger cases; routing failures are
    fixed by editing the description, never the eval.
 5. New and changed skills land through `integrate-skill` — lint PASS required.
+   A changed file with a Claude version (`claude/versions.json`) needs both changed.
 6. Every script ships with pytest tests under `scripts/tests/`, with fixtures
    captured from real inputs (real PROFILE wording, real `gh`/`adb` output;
    identifiers scrubbed). `python3 scripts/lint_skills.py [skills/<name>]`
@@ -211,69 +214,48 @@ bun test hooks/
 
 `scripts/update.sh` re-runs the `cp`; the installed copy is not a symlink. Limits are listed at the top of each hook.
 
-## Claude Code
+## Updating
 
-The skills are written for omp; the same checkout also runs under plain
-Claude Code. `scripts/claude_install.py` writes only `~/.claude` and its store;
-omp never reads those, and `~/.agents/skills` stays the omp install.
-
-Claude Code sees a small shared set (`SHARED_SKILLS` in the script), nothing
-else. A skill list costs context at every session start, so scoping matters.
-
-- Store: `install` copies `skills/`, `hooks/` and `claude/` to
-  `~/.local/share/ivandsky-skills`, and links every other skill in
-  `~/.agents/skills` (caveman, mattpocock, orchestration, …) into its `skills/`.
-  All links and hook commands point there, so deleting or moving this checkout
-  breaks nothing, and `skill://<name>` resolves there for every skill, installed
-  or not.
-- `~/.claude/skills`: the shared set only. Other symlinks are removed (their
-  original targets are kept in `~/.claude/.skills-bots-install.json`, a name from
-  before the bot layer was removed); real directories are reported and left.
-- Settings: one `PreToolUse` group (matcher `Bash`) in `~/.claude/settings.json`
-  runs `hooks/claude/<hook>.ts` with bun. Each entry imports the omp hook from
-  `hooks/pre/` unchanged through `hooks/claude/adapter.ts`: a block becomes
-  `permissionDecision: "deny"`, a warning becomes `additionalContext`, a rewrite
-  becomes `updatedInput`. `USER_SETTINGS`
-  in the script turns off claude.ai synced skills (`syncClaudeAiSkills`),
-  bundled skills (`disableBundledSkills`) and the built-in `plugin-authoring`
-  skill (`skillOverrides`). Other keys and hook groups are left as they are,
-  and every write backs the file up to `settings.json.pre-bots-<timestamp>`.
-- Subagents: `claude/agents/*.md` symlinked into `~/.claude/agents/`.
-- Note: `claude/CLAUDE.md` goes into a marked block of `~/.claude/CLAUDE.md`. It
-  maps `skill://` paths and the omp tools (`task`, `todo`, `ask`, `eval`,
-  `local://`, …) to their Claude Code equivalents, so the skill text keeps one
-  wording for both harnesses.
-
-Update everything after a `git pull` (idempotent):
+Two scripts, one per setup; neither touches the other's files. Run them after `git pull`.
 
 ```bash
-scripts/update.sh            # npx skills add + update (omp), hook copies, then claude_install.py install + status
-SKIP_OMP=1 scripts/update.sh # Claude Code only
+scripts/update.sh                  # omp, and Paseo, which runs omp: ~/.agents/skills and the omp hooks
+scripts/update_claude.py           # Claude Code: ~/.claude/skills, agents and CLAUDE.md
+scripts/update_claude.py --check   # what it would change
 ```
 
-New machine: install Claude Code and bun, clone this repo, install omp's skills
-once (`install` refuses a shared skill that exists neither here nor in
-`~/.agents/skills`), then run `scripts/update.sh`:
+`update.sh` installs this repo's skills from GitHub `main`, so merge first. It
+stops when an installed skill holds an edit that is not on `main`. Paseo's own
+`paseo*` skills are not from here and are left alone.
+
+New machine: clone this repo and install the skills of the other repos once:
 
 ```bash
-for s in ivanDsky/skills mattpocock/skills JuliusBrussee/caveman emilkowalski/skill vercel-labs/skills tw93/Mole; do
-  npx skills add "$s" -g
+for s in mattpocock/skills JuliusBrussee/caveman emilkowalski/skill vercel-labs/skills tw93/Mole; do
+  npx skills add "$s" -g -a universal
 done
 ```
 
-```bash
-python3 scripts/claude_install.py install
-python3 scripts/claude_install.py status      # drift: missing/extra skills, hooks, note
-python3 scripts/claude_install.py uninstall   # restores settings, links and CLAUDE.md; removes the store
-python3 -m pytest scripts/tests/test_claude_install.py
-```
+## Claude Code
 
-The store is a copy: changes in this checkout reach Claude Code only after
-`install`. Limits: the hooks see Bash calls only; skills with
-`disable-model-invocation: true` (pick-ui-library, review-animations, handoff)
-are installed but only typable as `/name`, never listed to the model; a
-subagent always gets Claude Code's git status snapshot (goldfish lenses are
-told not to use it).
+The skills in `skills/` are worded for omp. `scripts/update_claude.py` makes the
+Claude Code copies from them:
+
+- Every skill of this repo and every other skill in `~/.agents/skills`, except
+  the ones that only make sense in omp, Orca or Paseo (`OMP_ONLY` in the script).
+  `skill://` links become `~/.claude/skills/` paths.
+- A file that needs other instructions there (launching owners, models,
+  questions, hard rules) has a Claude version in `claude/skills/<skill>/<path>`.
+  When its source in `skills/` changes, the update writes nothing, shows the
+  diff and names the file: bring the change over, then
+  `scripts/update_claude.py --accept <skill>/<path>`.
+- A file edited in `~/.claude` is never overwritten: the update stops and names
+  it. Move the edit into this repo.
+- `~/.claude/settings.json`, hooks, memories and skills that did not come from
+  here are not touched. `~/.claude/.ivandsky-skills.json` records what was installed.
+
+No guard hooks are installed. `hooks/claude/` runs the omp hooks as Claude Code
+`PreToolUse` entries, should they be wanted.
 
 ## Planning
 

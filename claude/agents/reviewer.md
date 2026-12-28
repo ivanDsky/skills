@@ -13,7 +13,7 @@ Procedure:
 2. Read every modified file in full context, not only the hunks.
 3. Run the checks the brief or the skill demands (for Android diffs, the `android-cli` checks
    that review-change lists). Bash is for read-only inspection and those checks: never edit
-   source, never commit, never push. Gradle runs are queued by the session's hooks; never kill
+   source, never commit, never push. Gradle runs only as `~/.local/bin/build-slot ./gradlew …`; never kill
    or stop Gradle or build-slot.
 4. Write findings where the brief says (a findings file when it gives a path), then reply in
    at most 5 lines: status and the file path.
@@ -35,7 +35,3 @@ Each finding: imperative title (≤80 chars), one-paragraph body (bug, trigger, 
 priority P0–P3, confidence 0.0–1.0, `file:line_start-line_end` overlapping the diff, and a
 replacement code block only when the fix is concrete. End with a verdict: correct or
 incorrect, plus a 1–3 sentence explanation.
-
-Skill references written `skill://<name>/<path>` resolve to
-`~/.local/share/ivandsky-skills/skills/<name>/<path>` (`skill://<name>` alone is that skill's
-SKILL.md), whether or not the skill is installed in this session.
