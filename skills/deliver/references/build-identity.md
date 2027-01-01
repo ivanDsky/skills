@@ -22,7 +22,7 @@ Any build that may reach a device: `deliver`, `user-check` hand-off builds, `imp
 
 ```
 SHIP=~/.agents/skills/deliver/scripts/ship_apk.py   # global install; in this repo: skills/deliver/scripts/
-eval "$(python3 $SHIP)"                # allocate → build → verify → name → Taildrop → ledger
+eval "$(python3 $SHIP)"                # allocate → build → verify → name → Updates → ledger
 eval "$(python3 $SHIP --build-only)"   # same, no send; then tailscale serve or Firebase
 eval "$(python3 $SHIP --adb)"          # same, adb install on the PROFILE.local.md `- adb:` device only
 ```
@@ -33,12 +33,14 @@ It runs `build_identity.py allocate` (below), builds
 back with `aapt2 dump badging`. It refuses to ship unless the real
 versionCode, versionName and package (PROFILE `app-id`, or `app-id.<suffix>`
 for debug) equal the allocation. Then it copies the APK to
-`.scratch/<slug>/$APK_NAME`, Taildrops it to the `- device:` line of
-the gitignored PROFILE.local.md (legacy: PROFILE.md `tailscale:` entry), and appends one evidence line (UTC time, name, versionName,
-versionCode, git sha, device or `build-only`, sha256, bytes) to
+`.scratch/<slug>/$APK_NAME`, offers it in the user's store app Updates with
+`app-updates add` (`deploy-tailscale` §3; no store on this machine, `--taildrop`
+or `--device`: Taildrop to the `- device:` line of the gitignored
+PROFILE.local.md, legacy PROFILE.md `tailscale:` entry), and appends one evidence line (UTC time, name, versionName,
+versionCode, git sha, `updates`, device or `build-only`, sha256, bytes) to
 `.scratch/<slug>/ledger.md`. It prints `APK_PATH`, `APK_NAME`,
 `VERSION_NAME`, `VERSION_CODE`, `SLUG`, `SHA256`, `BYTES` and `DEVICE`.
-Flags: `--slug S`, `--device D`, `--variant debug|release` (default debug),
+Flags: `--slug S`, `--news "what is new"`, `--taildrop`, `--device D`, `--variant debug|release` (default debug),
 `--release` (release cut from main; implies `--variant release`),
 `--module app` (nested: `--module gallery:android` builds
 `:gallery:android:assemble<Variant>` and reads
@@ -48,7 +50,7 @@ whose serial or model (`adb devices -l`, spaces as `_`) equals the
 `- adb: <serial-or-model>` line of PROFILE.local.md. Any other attached
 device, a missing line, or two matches stop it before a versionCode is
 burned: an mDNS wireless-adb phone can be the only device attached while the
-PROFILE device is elsewhere. Taildrop stays the default.
+PROFILE device is elsewhere. Updates stays the default.
 `--apk PATH` re-sends an APK the script already built (a
 reused user-check build, a failed send) after re-verifying it against its
 ledger record; no new code is burned.

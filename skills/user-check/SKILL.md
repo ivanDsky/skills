@@ -62,8 +62,10 @@ never ships an APK.
 
 - **Android**: `deliver`'s `ship_apk.py`
   (`deliver`/references/build-identity.md): builds from main with an
-  allocated identity, verifies it, names it `$APK_NAME` and Taildrops it to the
-  PROFILE device. Taildrop is the default. adb only when PROFILE.local.md has
+  allocated identity, verifies it, names it `$APK_NAME` and puts it into the
+  user's store app Updates with `--news` in plain words (no store on this
+  machine: Taildrop to the PROFILE device). Updates is the default; the form
+  says "open Updates and press Update". adb only when PROFILE.local.md has
   a `- adb:` line for that device and it is attached: `ship_apk.py --adb`
   installs on that serial or model only and refuses any other attached
   device. Never a bare `adb install`. Confirm with `build_identity.py which`.

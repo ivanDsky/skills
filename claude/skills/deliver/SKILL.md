@@ -56,8 +56,9 @@ passed; this stage adds no code.
      [Build identity](references/build-identity.md): one command allocates
      the identity, builds with it, checks the APK's real versionCode,
      versionName and package with `aapt2 dump badging`, copies it to
-     `.scratch/<slug>/$APK_NAME`, Taildrops it to the device in PROFILE.local.md
-     (`--build-only` skips the send for serve or Firebase; `--adb` installs
+     `.scratch/<slug>/$APK_NAME`, offers it in the user's store app Updates
+     (no store on this machine, or `--taildrop`: to the PROFILE.local.md device;
+     `--build-only` skips the send for serve or Firebase; `--adb` installs
      on the PROFILE.local.md `- adb:` device only) and appends
      sha256 and size to `.scratch/<slug>/ledger.md`. A manual
      allocate → gradlew → cp sequence is never shipped, nor
@@ -90,8 +91,8 @@ passed; this stage adds no code.
 4. Deploy per target, in listed order. Mobile distribution has dedicated
    playbooks — dispatch, don't improvise: `firebase` target on an Android
    build -> `deploy-firebase` (test users, tester groups, APK/AAB
-   distribution); `tailscale` target -> `deploy-tailscale` (device
-   registry + APK sharing). Everything else follows the checklist in
+   distribution); `tailscale` target -> `deploy-tailscale` (Updates,
+   the user's own store app; Taildrop or serve). Everything else follows the checklist in
    [Deploy targets](references/deploy-targets.md) (local run, including the
    packaged, stably signed `.app` for a macOS permission feature, never
    `gradlew run`; web hosting; `web-preview`: a tailnet-only build for the

@@ -1,11 +1,11 @@
 {
   "android-cli/SKILL.md": "3b8c94e932c73384e53b5ee7ef99b31f2955b86a",
   "android-env/SKILL.md": "9f7e2dae4fa80730b0f46271cddbb7894e785d7b",
-  "deliver/SKILL.md": "2d91caf80c0c9a46aa053dd61d0bf0e3db9e15b0",
-  "deliver/references/build-identity.md": "ccc6d8bb3fb5b60e0806ca779141c441cf92191d",
+  "deliver/SKILL.md": "9ab977172e59962f8e76433c54d870e0704c943c",
+  "deliver/references/build-identity.md": "2e58ad4be8132e5a3ac95ac55fc876750f56f0e9",
   "deliver/references/deploy-targets.md": "3c49a66498489b52cf57ed470ad215344458c94f",
-  "deploy-tailscale/SKILL.md": "4d66f8dccd139714a7b3e01244b22291c79e1e63",
-  "deploy-tailscale/references/channel-and-verify.md": "32c19c5b3600a224d50815dac62b632fda37b284",
+  "deploy-tailscale/SKILL.md": "0857b4b37f1be3b4dd3bea1b7c606291dab9e821",
+  "deploy-tailscale/references/channel-and-verify.md": "e46e2ac4a99292bbdde03e6bab044a6756fac149",
   "fan-out-research/SKILL.md": "3ae66fe751fffdb7c22b307a09a9ee5cc9690856",
   "fan-out-research/references/finding-format.md": "6f5ce3aa5eedb02216ccf025c8d14fcecd52cd64",
   "implement/references/dispatch.md": "d3d9e8797c2848006f4de2f93ef90c13faa0e3f4",
@@ -19,6 +19,6 @@
   "start/references/chat-images.md": "8c4ad61110181886f1e1ef905fb14736d5910d91",
   "start/references/effort-mapping.md": "761643738e4322c4746f431d2ff7f5926635958d",
   "start/references/lifecycle.md": "75c86380c8ae13d67dd6adbd1a335e3896a0ec17",
-  "user-check/SKILL.md": "c494b577d426530de12247170477af43c7c94b8b",
+  "user-check/SKILL.md": "d7cee0217a1636b31977d5150d699e83d021d756",
   "work-tickets/SKILL.md": "98e26a5b3f77186b9172103fdb738f332af444db"
 }
