@@ -9,8 +9,11 @@ Run from the worktree root:
   3. verify    aapt2 dump badging: versionCode, versionName and package must
                match the allocation and PROFILE.md `- app-id:` (or app-id + `.suffix`)
   4. name      copy to .scratch/<slug>/<APK_NAME>
-  5. send      tailscale file cp to the `- device:` of PROFILE.local.md, else PROFILE.md (skipped
-               with --build-only, for serve or Firebase); --adb installs over adb instead, only on
+  5. send      to the user's own app store on this machine (deploy-tailscale §3): `app-updates add`,
+               ~/.local/bin/app-updates or $APP_UPDATES_CMD. The phone and the tablet install from there.
+               Not set up here, or --taildrop / --device: tailscale file cp to the `- device:` of
+               PROFILE.local.md, else PROFILE.md. --build-only skips the send
+               (serve or Firebase next); --adb installs over adb instead, only on
                the attached device whose serial or model equals the `- adb:` line of PROFILE.local.md
   6. evidence  sha256 + bytes, one line in .scratch/<slug>/ledger.md
 Prints KEY=VALUE lines (shell-evalable). Progress goes to stderr.
@@ -240,6 +243,27 @@ def adb_install(apk, serial):
     return f"adb:{serial}"
 
 
+def store_cmd():
+    """The command that offers an APK in the user's own store app, or None when this machine has no store."""
+    cmd = os.environ.get("APP_UPDATES_CMD")
+    if cmd is None:
+        cmd = str(Path.home() / ".local" / "bin" / "app-updates")
+    return cmd if cmd and os.access(cmd, os.X_OK) else None
+
+
+def publish(cmd, apk, news, root):
+    """Offer the APK in the store; the store reads package, version, icon and signer from the file itself."""
+    branch = bi.git("rev-parse", "--abbrev-ref", "HEAD", cwd=root)
+    news = news or bi.git("log", "-1", "--format=%s", cwd=root)
+    say(f"app-updates add {apk.name}")
+    p = subprocess.run([cmd, "add", str(apk), f"--news={news}", f"--from={branch}"], capture_output=True, text=True)
+    sys.stderr.write(p.stderr)
+    if p.returncode != 0:
+        die(f"app-updates failed (exit {p.returncode}) — not delivered. Fix its message, then re-send with "
+            f"--apk {apk}; --taildrop sends it past the store")
+    return "updates"
+
+
 def tailscale_ready():
     if not shutil.which("tailscale"):
         die(f"tailscale CLI missing — install and log in: {TAILSCALE_DOWNLOAD}")
@@ -269,7 +293,8 @@ def ledger_record(root, apk_name):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--slug", help="explicit build-identity slug (default: last branch segment)")
-    p.add_argument("--device", help="tailscale machine name or IP (default: `- device:` of PROFILE.local.md, else PROFILE.md)")
+    p.add_argument("--news", help="one plain line about what is new, shown in the store (default: last commit subject)")
+    p.add_argument("--device", help="Taildrop to this tailscale machine name or IP (default: `- device:` of PROFILE.local.md, else PROFILE.md)")
     p.add_argument("--variant", choices=["debug", "release"], help="default: release with --release, else debug")
     p.add_argument("--release", action="store_true", help="release build from main (plain semver versionName)")
     p.add_argument("--module", default="app",
@@ -278,6 +303,7 @@ def main():
     route.add_argument("--build-only", action="store_true", help="build, verify, name; no send (serve or Firebase next)")
     route.add_argument("--adb", action="store_true",
                        help="install over adb on the PROFILE.local.md `- adb:` device only, instead of Taildrop")
+    route.add_argument("--taildrop", action="store_true", help="send the file over Taildrop even though there is a store")
     p.add_argument("--apk", type=Path, help="re-send an APK this script already built and named; no build")
     a = p.parse_args()
     a.root = Path.cwd()
@@ -286,9 +312,11 @@ def main():
     if not app_id:
         die("PROFILE.md has no `- app-id:` line — needed to verify the package")
 
-    targets, serial = [], None
+    targets, serial, store = [], None, None
     if a.adb:  # check the route before burning a versionCode
         serial = adb_target(a.root)
+    elif not (a.build_only or a.taildrop or a.device) and store_cmd():
+        store = store_cmd()
     elif not a.build_only:
         tailscale_ready()
         if a.device:
@@ -318,7 +346,10 @@ def main():
         named = scratch / ident["APK_NAME"]
         shutil.copy2(built, named)
 
-    device = adb_install(named, serial) if serial else send(named, targets) if targets else "build-only"
+    if store:
+        device = publish(store, named, a.news, a.root)
+    else:
+        device = adb_install(named, serial) if serial else send(named, targets) if targets else "build-only"
     data = named.read_bytes()
     sha256, size = hashlib.sha256(data).hexdigest(), len(data)
     head = bi.git("rev-parse", "--short", "HEAD", cwd=a.root)

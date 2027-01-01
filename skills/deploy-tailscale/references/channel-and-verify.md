@@ -27,7 +27,7 @@ The flags below are for reading the script and debugging a failed send.
   interrupted transfer can usually resume for up to an hour — except when the
   receiver is macOS or iOS.
 - Evidence recipe (Android test device, adb connected):
-  1. `eval "$(python3 ~/.agents/skills/deliver/scripts/ship_apk.py)"` —
+  1. `eval "$(python3 ~/.agents/skills/deliver/scripts/ship_apk.py --taildrop)"` —
      builds, verifies, sends with `tailscale file cp`, and appends the
      ledger line with `$SHA256` and `$BYTES` for `$APK_PATH`.
   2. `adb shell stat -c '%s' /sdcard/Download/$APK_NAME` — compare with
@@ -66,5 +66,6 @@ The flags below are for reading the script and debugging a failed send.
 
 ## Choosing in one line
 
-One device, one file, now → Taildrop. Many files, many variants, or the user
-pulls later → serve. Public internet → funnel, explicit ask only.
+An app for the user's own devices → Updates. The bare file, or a device
+without Updates → Taildrop. Many files, many variants, or someone else pulls
+later → serve. Public internet → funnel, explicit ask only.
